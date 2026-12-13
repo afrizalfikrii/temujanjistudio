@@ -18,19 +18,37 @@ export function CatalogSection() {
           const orderMessage = `Halo ${STUDIO_INFO.displayName}, saya tertarik dengan template ${template.name} (${template.type}).`;
           const orderLink = createWhatsAppLink(orderMessage);
 
+          const previewInner = (
+            <>
+              <img
+                src={template.previewImageUrl}
+                alt={template.previewImageAlt}
+                className="template-preview-image"
+                loading="lazy"
+              />
+              <div className="template-art-scrim" aria-hidden="true" />
+              <div className="art-number">0{index + 1}</div>
+              <span className="art-label">{template.type}</span>
+            </>
+          );
+
           return (
             <article className={`template-item ${index % 2 ? "reverse" : ""}`} key={template.id}>
-              <div className={`template-art ${template.className}`}>
-                <img
-                  src={template.previewImageUrl}
-                  alt={template.previewImageAlt}
-                  className="template-preview-image"
-                  loading="lazy"
-                />
-                <div className="template-art-scrim" aria-hidden="true" />
-                <div className="art-number">0{index + 1}</div>
-                <span className="art-label">{template.type}</span>
-              </div>
+              {template.demoAvailable && template.demoUrl ? (
+                <a
+                  href={template.demoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Lihat demo tema ${template.name}`}
+                  className={`template-art ${template.className}`}
+                >
+                  {previewInner}
+                </a>
+              ) : (
+                <div className={`template-art ${template.className}`}>
+                  {previewInner}
+                </div>
+              )}
 
               <div className="template-copy">
                 <span className="template-index">Collection / 0{index + 1}</span>

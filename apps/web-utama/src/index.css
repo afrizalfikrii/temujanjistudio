@@ -486,9 +486,14 @@ h2 em {
 .template-art {
   aspect-ratio: 4 / 5;
   background: #ded1be;
+  display: block;
   max-height: 650px;
   overflow: hidden;
   position: relative;
+}
+
+a.template-art {
+  cursor: pointer;
 }
 
 .art-number {
