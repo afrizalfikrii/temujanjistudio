@@ -226,4 +226,5 @@ export const aureliaDemo: AureliaDemoData = {
   closingMessage:
     "Merupakan kebahagiaan bagi kami apabila Anda berkenan hadir dan menjadi bagian dari kisah yang akan selalu kami kenang.",
   footerLabel: "PRESTIGE Wedding Invitation",
+  musicUrl: "/audio/classic-strings.mp3",
 };

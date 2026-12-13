@@ -240,5 +240,5 @@ export const sekarDemo: SekarDemoData = {
   hashtag: "#SEKARARYA",
 
   // Slot kesiapan audio gamelan untuk pengembangan tahap berikutnya (UI-only di Tahap 4F)
-  musicUrl: undefined,
+  musicUrl: "/audio/javanese-gamelan.ogg",
 };

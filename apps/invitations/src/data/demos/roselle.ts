@@ -221,4 +221,5 @@ export const roselleDemo: RoselleDemoData = {
     "Merupakan kebahagiaan bagi kami apabila Anda berkenan hadir, berbagi hangat, dan menjadi bagian dari awal cerita ini.",
   closingDateDisplay: "18 · 10 · 2026",
   footerLabel: "TENDRE Wedding Invitation",
+  musicUrl: "/audio/romantic-piano.mp3",
 };

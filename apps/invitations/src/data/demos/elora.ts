@@ -234,4 +234,5 @@ export const eloraDemo: EloraDemoData = {
   closingImageAlt: "Taman tempat pernikahan Raka dan Elora",
   footerMonogram: "R & E",
   footerText: "Made with love for our beginning.",
+  musicUrl: "/audio/acoustic-warmth.mp3",
 };

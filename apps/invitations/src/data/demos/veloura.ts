@@ -238,4 +238,5 @@ export const velouraDemo: VelouraDemoData = {
   closingImageUrl:
     "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1800&q=90",
   closingImageAlt: "Arkan dan Veloura berjalan bersama",
+  musicUrl: "/audio/romantic-piano.mp3",
 };

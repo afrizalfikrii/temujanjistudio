@@ -192,4 +192,5 @@ export const modernClassicDemo: ModernClassicDemoData = {
   closingPhotoAlt: "Aruna dan Banyu berjalan bersama",
   footerText: "Dirangkai dengan cinta di Yogyakarta",
   hashtag: "#ARUNABANYU",
+  musicUrl: "/audio/classic-strings.mp3",
 };
