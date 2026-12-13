@@ -1,0 +1,10 @@
+# Redirect permanen dari URL lama ke URL publik resmi The Timeless Archive
+/modern-classic  /classique  301!
+/aurelia         /prestige   301!
+/elora           /verdant    301!
+/roselle         /tendre     301!
+/veloura         /monograph  301!
+/sekar           /pusaka     301!
+
+# SPA fallback untuk seluruh rute undangan
+/*               /index.html 200

@@ -1,0 +1,17 @@
+# Konfigurasi lokal Edge Functions Temu Janji Studio.
+# Fungsi create-customer-form dikelola terpisah dan tetap menggunakan verify_jwt = true.
+
+[functions.customer-form]
+verify_jwt = false
+
+[functions.public-invitation]
+verify_jwt = false
+
+[functions.public-rsvp-wish]
+verify_jwt = false
+
+[functions.create-couple-portal-link]
+verify_jwt = true
+
+[functions.couple-portal]
+verify_jwt = false

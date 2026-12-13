@@ -1,0 +1,35 @@
+# Backup lokal (tidak ikut dilacak Git)
+_backup/
+
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+.cache/
+.vite/
+*.tsbuildinfo
+
+# Environment & logs
+.env
+.env.*
+!.env.example
+*-debug.log*
+logs/
+*.log
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.tmp-*
+
+# Supabase CLI local temp
+supabase/.temp/
+
+# Folder desain ekspor asli dari Figma (hanya untuk referensi lokal)
+Aurelia — Luxury Classic/
+Elora — Botanical Minimalist/
+Modern Classic/
+Roselle — Korean Romance/
+Sekar — Contemporary Javanese/
+Veloura — Modern Editorial/
+WEBSITE UTAMA/

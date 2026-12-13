@@ -1,0 +1,14 @@
+{
+  "name": "temu-janji-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Workspace monorepo Temu Janji Studio untuk website utama dan sistem undangan digital terpadu.",
+  "scripts": {
+    "dev:web": "pnpm --filter @temu-janji/web-utama dev",
+    "dev:invitations": "pnpm --filter @temu-janji/invitations dev",
+    "build": "pnpm -r --if-present build",
+    "build:web": "pnpm --filter @temu-janji/web-utama build",
+    "build:invitations": "pnpm --filter @temu-janji/invitations build",
+    "typecheck": "pnpm -r --if-present typecheck"
+  }
+}

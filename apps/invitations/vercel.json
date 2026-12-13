@@ -1,0 +1,13 @@
+{
+  "redirects": [
+    { "source": "/modern-classic", "destination": "/classique", "permanent": true },
+    { "source": "/aurelia", "destination": "/prestige", "permanent": true },
+    { "source": "/elora", "destination": "/verdant", "permanent": true },
+    { "source": "/roselle", "destination": "/tendre", "permanent": true },
+    { "source": "/veloura", "destination": "/monograph", "permanent": true },
+    { "source": "/sekar", "destination": "/pusaka", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
