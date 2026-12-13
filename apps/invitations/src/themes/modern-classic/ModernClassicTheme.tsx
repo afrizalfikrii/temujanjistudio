@@ -380,13 +380,32 @@ export default function ModernClassicTheme({
           </section>
 
           <section className="couple section-pad" id="couple">
-            <div className="couple-image">
-              <img
-                src={data.bride.photoUrl}
-                alt={`Potret ${data.bride.shortName} dan ${data.groom.shortName}`}
-              />
-              <span>{data.coupleSinceLabel}</span>
-            </div>
+            {data.groom.photoUrl && data.groom.photoUrl !== data.bride.photoUrl ? (
+              <div className="couple-portraits">
+                <div className="couple-image">
+                  <img
+                    src={data.bride.photoUrl}
+                    alt={`Potret ${data.bride.shortName}`}
+                  />
+                  <span>{data.bride.shortName}</span>
+                </div>
+                <div className="couple-image">
+                  <img
+                    src={data.groom.photoUrl}
+                    alt={`Potret ${data.groom.shortName}`}
+                  />
+                  <span>{data.groom.shortName}</span>
+                </div>
+              </div>
+            ) : (
+              <div className="couple-image">
+                <img
+                  src={data.bride.photoUrl}
+                  alt={`Potret ${data.bride.shortName} dan ${data.groom.shortName}`}
+                />
+                <span>{data.coupleSinceLabel}</span>
+              </div>
+            )}
             <div className="couple-details">
               <p className="eyebrow">Mempelai wanita &amp; pria</p>
               <article>

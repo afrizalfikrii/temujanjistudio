@@ -367,6 +367,13 @@
     height: 820px;
     position: relative;
   }
+  .couple-portraits {
+    display: grid;
+    gap: 38px;
+  }
+  .couple-portraits .couple-image {
+    height: 430px;
+  }
   .couple-image img {
     filter: saturate(0.8);
     height: 100%;
@@ -939,6 +946,9 @@
     }
     .couple-image {
       height: 560px;
+    }
+    .couple-portraits .couple-image {
+      height: 400px;
     }
     .couple-image span {
       bottom: -18px;
