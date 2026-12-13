@@ -372,6 +372,16 @@ export default function ModernClassicTheme({
                 <b>{data.heroShortDate}</b>
                 <span>{data.city}</span>
               </div>
+              {guestName && (
+                <div style={{ marginTop: "1.25rem", borderLeft: "2px solid rgba(255,255,255,0.65)", paddingLeft: "0.85rem" }}>
+                  <p style={{ fontSize: "0.68rem", letterSpacing: "0.18em", textTransform: "uppercase", opacity: 0.85 }}>
+                    Kepada Yth. Bapak/Ibu/Saudara/i
+                  </p>
+                  <p style={{ marginTop: "0.2rem", fontSize: "1.1rem", fontWeight: 500 }}>
+                    {guestName}
+                  </p>
+                </div>
+              )}
             </div>
             <a className="scroll-cue" href="#introduction">
               <span />
