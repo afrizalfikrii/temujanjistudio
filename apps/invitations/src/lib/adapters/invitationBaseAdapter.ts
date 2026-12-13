@@ -169,6 +169,12 @@ export function buildBaseInvitationData(
   const groomShort = couple.groom_nickname?.trim() || firstWord(groomFull);
 
   const primaryEvent = events[0];
+  const nowMs = Date.now();
+  const countdownEvent =
+    events.find((ev) => {
+      const parsedMs = Date.parse(buildIsoFromEvent(ev));
+      return Number.isFinite(parsedMs) && parsedMs > nowMs;
+    }) ?? primaryEvent;
   const primaryDate = primaryEvent ? parseDateParts(primaryEvent.event_date) : null;
 
   const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -292,8 +298,8 @@ export function buildBaseInvitationData(
   const baseData: InvitationData = {
     ...demoBase,
     slug: payload.invitation_slug,
-    eventDateIso: primaryEvent
-      ? buildIsoFromEvent(primaryEvent)
+    eventDateIso: countdownEvent
+      ? buildIsoFromEvent(countdownEvent)
       : demoBase.eventDateIso,
     city,
     quote: quoteText,
