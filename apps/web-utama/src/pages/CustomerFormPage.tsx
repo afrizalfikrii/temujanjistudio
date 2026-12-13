@@ -927,8 +927,8 @@ export function CustomerFormPage() {
   const progressPercent = Math.round((step / STEPS.length) * 100);
 
   return (
-    <div className="min-h-screen bg-[#f8f6f1] px-4 py-8 text-[#40362f] sm:px-8 sm:py-12">
-      <div className="mx-auto max-w-4xl">
+    <div className="min-h-screen overflow-x-hidden bg-[#f8f6f1] px-3 py-6 text-[#40362f] sm:px-8 sm:py-12">
+      <div className="mx-auto w-full min-w-0 max-w-4xl">
         {/* Top Bar */}
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e9e0d5] pb-6">
           <div>
@@ -941,7 +941,7 @@ export function CustomerFormPage() {
           </div>
 
           {orderSummary && (
-            <div className="border border-[#e9e0d5] bg-[#f1ede5]/75 px-4 py-2.5 text-right text-xs">
+            <div className="w-full border border-[#e9e0d5] bg-[#f1ede5]/75 px-4 py-2.5 text-left text-xs sm:w-auto sm:text-right">
               <p className="font-medium text-[#28231f]">
                 {orderSummary.customer_name}
               </p>
@@ -1237,7 +1237,7 @@ export function CustomerFormPage() {
                       </div>
 
                       {ev.enabled && (
-                        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                        <div className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
                           <div>
                             <label className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8e8175]">
                               Nama Acara
@@ -1275,7 +1275,7 @@ export function CustomerFormPage() {
                             />
                           </div>
 
-                          <div className="grid grid-cols-2 gap-3">
+                          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
                             <div>
                               <label className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8e8175]">
                                 Jam Mulai
@@ -1615,8 +1615,8 @@ export function CustomerFormPage() {
                 </div>
               )}
 
-              <div className="grid gap-4 border border-[#e9e0d5] bg-[#f8f6f1] p-5 sm:grid-cols-2">
-                <div className="sm:col-span-2">
+              <div className="grid min-w-0 gap-4 border border-[#e9e0d5] bg-[#f8f6f1] p-4 sm:grid-cols-2 sm:p-5">
+                <div className="min-w-0 sm:col-span-2">
                   <label className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8e8175]">
                     Pilih File Gambar (Maks. 5 MB)
                   </label>
@@ -1626,7 +1626,7 @@ export function CustomerFormPage() {
                     accept="image/jpeg,image/png,image/webp"
                     disabled={uploadingPhoto || photos.length >= maxGalleryPhotos}
                     onChange={handleFileChange}
-                    className="mt-2 block w-full border border-[#40362f]/20 bg-[#f8f6f1] px-3 py-2.5 text-xs text-[#28231f] file:mr-4 file:border-0 file:bg-[#40362f] file:px-3.5 file:py-2 file:text-[10px] file:font-semibold file:uppercase file:tracking-[0.14em] file:text-[#f8f6f1] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="mt-2 block w-full max-w-full min-w-0 overflow-hidden border border-[#40362f]/20 bg-[#f8f6f1] px-3 py-2.5 text-xs text-[#28231f] file:mr-3 file:border-0 file:bg-[#40362f] file:px-3 file:py-2 file:text-[10px] file:font-semibold file:uppercase file:tracking-[0.14em] file:text-[#f8f6f1] disabled:cursor-not-allowed disabled:opacity-50"
                   />
                 </div>
 
@@ -1680,7 +1680,7 @@ export function CustomerFormPage() {
                   </select>
                 </div>
 
-                <div className="flex items-center justify-between gap-4 sm:col-span-2">
+                <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
                   <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#40362f]">
                     <input
                       type="checkbox"
@@ -1753,7 +1753,7 @@ export function CustomerFormPage() {
                               </option>
                             ))}
                           </select>
-                          <div className="flex items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="truncate text-[#40362f]">
                               {photo.caption ?? "Foto galeri"}
                             </span>

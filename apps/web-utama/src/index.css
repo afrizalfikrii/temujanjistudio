@@ -36,6 +36,13 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+    min-width: 0;
+  }
+
   :where(a, button, input, select, textarea, summary, [role="button"], [role="tab"]):focus-visible {
     outline: 2px solid var(--champagne);
     outline-offset: 3px;
