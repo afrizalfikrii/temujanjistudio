@@ -823,7 +823,7 @@ export default function SekarTheme({
 
       {/* 11. Matur Nuwun & Footer */}
       <footer className="closing">
-        <img className="closing-bg" src={data.heroImageUrl} alt="" aria-hidden="true" />
+        <img className="closing-bg" src={data.closingImageUrl ?? data.heroImageUrl} alt="" aria-hidden="true" />
         <div className="closing-overlay" aria-hidden="true" />
 
         <div className="closing-content">

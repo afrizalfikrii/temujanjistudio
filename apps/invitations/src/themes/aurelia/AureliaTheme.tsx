@@ -560,7 +560,7 @@ export default function AureliaTheme({
         )}
 
         <section className="closing">
-          <img src={data.heroImageUrl} alt={`${data.groom.shortName} dan ${data.bride.shortName}`} />
+          <img src={data.closingImageUrl ?? data.heroImageUrl} alt={`${data.groom.shortName} dan ${data.bride.shortName}`} />
           <div className="closing-overlay" />
           <FloralStem className="closing-floral" />
           <div className="closing-content">

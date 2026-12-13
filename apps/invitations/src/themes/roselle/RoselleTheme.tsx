@@ -501,7 +501,7 @@ export default function RoselleTheme({
         )}
 
         <section className="closing">
-          <img src={data.heroImageUrl} alt="" />
+          <img src={data.closingImageUrl ?? data.heroImageUrl} alt="" />
           <div className="closing-overlay" />
           <div className="closing-copy">
             <SectionLabel>{data.closingEyebrow}</SectionLabel>

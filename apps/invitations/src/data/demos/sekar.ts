@@ -14,6 +14,7 @@ export interface SekarDemoData extends InvitationData {
   heroLocationBadge: string;
   heroImageUrl: string;
   heroImageAlt: string;
+  closingImageUrl?: string;
   introEyebrow: string;
   introGreeting: string;
   introQuoteTranslation: string;

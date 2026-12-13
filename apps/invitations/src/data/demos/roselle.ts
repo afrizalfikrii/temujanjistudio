@@ -7,6 +7,7 @@ export interface RoselleDemoData extends InvitationData {
   heroDateText: string;
   heroImageUrl: string;
   heroImageAlt: string;
+  closingImageUrl?: string;
   introDayNumber: string;
   introMonthYear: string;
   introEyebrow: string;

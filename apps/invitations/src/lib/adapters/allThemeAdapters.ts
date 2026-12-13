@@ -38,6 +38,7 @@ export function adaptAureliaInvitation(
     monogramLeft: formatted.groomInitial,
     monogramRight: formatted.brideInitial,
     countdownDateLabel: `${formatted.fullMonthDateLabel} · ${formatted.city}`,
+    closingImageUrl: formatted.thirdPhotoUrl ?? aureliaDemo.heroImageUrl,
     closingMessage: formatted.closingText,
     footerLabel: `${formatted.groomShort} & ${formatted.brideShort} · Temu Janji Studio`,
   };
@@ -93,6 +94,7 @@ export function adaptRoselleInvitation(
     storyFinaleQuote: `“${formatted.quoteText}”`,
     galleryQuoteLine1: `“${formatted.quoteText}”`,
     galleryQuoteLine2: "",
+    closingImageUrl: formatted.thirdPhotoUrl ?? roselleDemo.heroImageUrl,
     closingMessage: formatted.closingText,
     closingDateDisplay: formatted.openingDateNumeric,
     footerLabel: `${formatted.groomShort} & ${formatted.brideShort} · Temu Janji Studio`,
@@ -149,6 +151,7 @@ export function adaptSekarInvitation(
     storyFeaturedImageAlt: `Kisah ${formatted.brideShort} dan ${formatted.groomShort}`,
     countdownDateLabel: `${formatted.fullMonthDateLabel} · ${formatted.city}`,
     galleryQuote: `“${formatted.quoteText}”`,
+    closingImageUrl: formatted.thirdPhotoUrl ?? sekarDemo.heroImageUrl,
     closingMessage: formatted.closingText,
     closingDateDisplay: formatted.openingDateNumeric,
     hashtag: formatted.hashtag,

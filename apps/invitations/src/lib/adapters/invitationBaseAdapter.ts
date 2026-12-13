@@ -210,22 +210,25 @@ export function buildBaseInvitationData(
       }).format(primaryDate)
     : "";
 
-  const coverPhoto = gallery.find((item) => item.is_cover) ?? gallery[0] ?? null;
-  const secondaryPhoto = gallery[1] ?? coverPhoto;
-  const thirdPhoto = gallery[2] ?? secondaryPhoto;
+  const galleryOnlyRows = gallery.filter(
+    (item) => !item.photo_role || item.photo_role === "gallery",
+  );
+
+  const coverPhoto =
+    gallery.find((item) => item.is_cover) ??
+    galleryOnlyRows[0] ??
+    gallery[0] ??
+    null;
 
   const byRole = (role: string) =>
     gallery.find((item) => item.photo_role === role) ?? null;
 
   const heroPhoto = byRole("hero") ?? coverPhoto;
   const bridePhoto = byRole("bride") ?? heroPhoto;
-  const groomPhoto = byRole("groom") ?? secondaryPhoto;
-  const storyPhoto = byRole("story") ?? secondaryPhoto;
-  const closingPhoto = byRole("closing") ?? thirdPhoto;
-
-  const galleryOnlyRows = gallery.filter(
-    (item) => !item.photo_role || item.photo_role === "gallery",
-  );
+  const groomPhoto = byRole("groom") ?? heroPhoto;
+  const storyPhoto = byRole("story") ?? galleryOnlyRows[0] ?? heroPhoto;
+  const closingPhoto =
+    byRole("closing") ?? galleryOnlyRows[1] ?? galleryOnlyRows[0] ?? heroPhoto;
 
   const mappedGallery = galleryOnlyRows.map((item, idx) => ({
     src: item.url,

@@ -7,6 +7,7 @@ export interface AureliaDemoData extends InvitationData {
   heroDateDisplay: string;
   heroImageUrl: string;
   heroImageAlt: string;
+  closingImageUrl?: string;
   navMonogram: string;
   introIndex: string;
   introEyebrow: string;
