@@ -13,7 +13,8 @@ export function Navbar() {
   }, [menuOpen]);
 
   return (
-    <header className="nav-wrap">
+    <>
+      <header className={`nav-wrap ${menuOpen ? "is-open" : ""}`}>
       <a className="brand" href="#home" aria-label={`${STUDIO_INFO.displayName}, kembali ke beranda`}>
         <span className="brand-mark">{STUDIO_INFO.initials}</span>
         <span>{STUDIO_INFO.name}</span>
@@ -41,6 +42,7 @@ export function Navbar() {
         <span />
         <span />
       </button>
+    </header>
 
       <div className={`mobile-menu ${menuOpen ? "is-open" : ""}`} aria-hidden={!menuOpen}>
         <nav aria-label="Navigasi seluler">
@@ -66,6 +68,6 @@ export function Navbar() {
           Konsultasi via WhatsApp
         </a>
       </div>
-    </header>
+    </>
   );
 }
