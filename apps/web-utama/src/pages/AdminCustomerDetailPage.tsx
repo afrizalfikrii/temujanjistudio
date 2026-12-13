@@ -306,6 +306,8 @@ export function AdminCustomerDetailPage() {
             {activeTab === "content" && (
               <InvitationContentForm
                 orderId={order.id}
+                order={order}
+                couple={couple}
                 invitationContent={invitationContent}
                 onSaved={(updated) => setInvitationContent(updated)}
               />

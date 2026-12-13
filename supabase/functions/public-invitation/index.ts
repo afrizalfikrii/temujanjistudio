@@ -422,6 +422,30 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
     : null;
 
+  const rawStoryItems =
+    rawContentObj && Array.isArray(rawContentObj.story_items)
+      ? rawContentObj.story_items
+      : [];
+  const sanitizedStoryItems = rawStoryItems
+    .slice(0, 12)
+    .map((item) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+      const obj = item as Record<string, unknown>;
+      const str = (k: string) => (typeof obj[k] === "string" ? obj[k].trim() : "");
+      const year = str("year");
+      const label = str("label");
+      const title = str("title");
+      const description = str("description");
+      if (!title && !description) return null;
+      return {
+        year: year || "Kisah Kami",
+        ...(label ? { label } : {}),
+        title: title || "Momen Spesial",
+        description,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
   const giftPayload =
     sanitizedGift && Object.keys(sanitizedGift).length > 0
       ? sanitizedGift
@@ -442,6 +466,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           music_track: musicTrack,
           features,
           gift: giftPayload,
+          story_items: sanitizedStoryItems.length > 0 ? sanitizedStoryItems : null,
         },
         gallery: galleryOutput,
         wishes: wishesRes.data ?? [],

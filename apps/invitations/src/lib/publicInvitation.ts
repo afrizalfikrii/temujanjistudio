@@ -33,6 +33,13 @@ export interface PublicGift {
   gift_maps_url?: string;
 }
 
+export interface PublicStoryItem {
+  year: string;
+  label?: string;
+  title: string;
+  description: string;
+}
+
 export interface PublicContent {
   opening_text: string | null;
   quote_text: string | null;
@@ -40,6 +47,7 @@ export interface PublicContent {
   music_track?: string | null;
   features?: InvitationFeatures;
   gift?: PublicGift | null;
+  story_items?: PublicStoryItem[] | null;
 }
 
 export interface PublicGalleryPhoto {

@@ -5,14 +5,24 @@ import {
   STUDIO_MUSIC_OPTIONS,
   normalizeOptionalText,
   parseJsonObjectText,
+  type CoupleRecord,
   type GiftContentInput,
   type InvitationContentRecord,
   type PackageFeatureFlags,
   type PackageTier,
 } from "../../../types/customer";
+import type { OrderRecord } from "../../../types/order";
+import { InvitationLivePreview } from "./InvitationLivePreview";
+import {
+  StoryTimelineEditor,
+  createStoryDraftId,
+  type StoryDraftItem,
+} from "./StoryTimelineEditor";
 
 interface InvitationContentFormProps {
   orderId: string;
+  order?: OrderRecord;
+  couple?: CoupleRecord | null;
   invitationContent: InvitationContentRecord | null;
   onSaved: (updated: InvitationContentRecord) => void;
 }
@@ -39,6 +49,25 @@ function extractGiftFields(content: Record<string, unknown> | null | undefined) 
   };
 }
 
+function extractStoryItems(
+  content: Record<string, unknown> | null | undefined,
+): StoryDraftItem[] {
+  const raw = content && Array.isArray(content.story_items) ? content.story_items : [];
+  return raw
+    .map((item): StoryDraftItem | null => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+      const obj = item as Record<string, unknown>;
+      const str = (k: string) => (typeof obj[k] === "string" ? obj[k] : "");
+      return {
+        id: createStoryDraftId(),
+        year: str("year"),
+        title: str("title"),
+        description: str("description"),
+      };
+    })
+    .filter((item): item is StoryDraftItem => item !== null);
+}
+
 function isValidOptionalHttpUrl(raw: string): boolean {
   const trimmed = raw.trim();
   if (!trimmed) return true;
@@ -52,6 +81,8 @@ function isValidOptionalHttpUrl(raw: string): boolean {
 
 export function InvitationContentForm({
   orderId,
+  order,
+  couple,
   invitationContent,
   onSaved,
 }: InvitationContentFormProps) {
@@ -97,8 +128,12 @@ export function InvitationContentForm({
   const [giftAccountHolder, setGiftAccountHolder] = useState(initialGift.accountHolder);
   const [giftAddress, setGiftAddress] = useState(initialGift.giftAddress);
   const [giftMapsUrl, setGiftMapsUrl] = useState(initialGift.giftMapsUrl);
+  const [storyItems, setStoryItems] = useState<StoryDraftItem[]>(() =>
+    extractStoryItems(invitationContent?.content),
+  );
 
   const [saving, setSaving] = useState(false);
+  const [showPreview, setShowPreview] = useState(true);
   const [showAdvancedJson, setShowAdvancedJson] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -132,6 +167,7 @@ export function InvitationContentForm({
     setGiftAccountHolder(nextGift.accountHolder);
     setGiftAddress(nextGift.giftAddress);
     setGiftMapsUrl(nextGift.giftMapsUrl);
+    setStoryItems(extractStoryItems(invitationContent?.content));
   }, [invitationContent]);
 
   const syncThemeSettings = (patch: Record<string, unknown>) => {
@@ -220,6 +256,25 @@ export function InvitationContentForm({
     syncContentGift(next);
   };
 
+  const handleStoryItemsChange = (nextItems: StoryDraftItem[]) => {
+    setStoryItems(nextItems);
+    const parsed = parseJsonObjectText(contentJsonText, "Content JSONB");
+    const baseObj: Record<string, unknown> = parsed.ok ? { ...parsed.value } : {};
+    const cleaned = nextItems
+      .filter((item) => item.title.trim() || item.description.trim())
+      .map((item) => ({
+        year: item.year.trim() || "Kisah Kami",
+        title: item.title.trim() || "Momen Spesial",
+        description: item.description.trim(),
+      }));
+    if (cleaned.length === 0) {
+      delete baseObj.story_items;
+    } else {
+      baseObj.story_items = cleaned;
+    }
+    setContentJsonText(JSON.stringify(baseObj, null, 2));
+  };
+
   const handleFormatJson = () => {
     setErrorMsg(null);
     const contentParsed = parseJsonObjectText(contentJsonText, "Content JSONB");
@@ -292,18 +347,35 @@ export function InvitationContentForm({
 
   return (
     <section className="border border-[#e9e0d5] bg-[#f1ede5]/55 p-6 sm:p-8">
-      <div className="border-b border-[#e9e0d5] pb-4">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8e8175]">
-          Tabel invitation_content (1:1 per Pesanan)
-        </p>
-        <h2 className="mt-1.5 text-3xl text-[#28231f]">Konten Undangan</h2>
-        <p className="mt-1 text-xs text-[#8e8175]">
-          Atur paket undangan, musik latar, fitur yang tampil, serta teks pembuka,
-          kutipan, dan penutup.
-        </p>
+      <div className="flex flex-col justify-between gap-4 border-b border-[#e9e0d5] pb-4 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8e8175]">
+            Tabel invitation_content (1:1 per Pesanan)
+          </p>
+          <h2 className="mt-1.5 text-3xl text-[#28231f]">Konten Undangan</h2>
+          <p className="mt-1 text-xs text-[#8e8175]">
+            Atur paket undangan, musik latar, fitur yang tampil, kisah cinta tahun ke
+            tahun, serta teks pembuka, kutipan, dan penutup.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowPreview((prev) => !prev)}
+          className="button button-outline shrink-0 cursor-pointer px-4 py-2 text-[10px]"
+        >
+          {showPreview ? "Sembunyikan Pratinjau" : "Tampilkan Pratinjau Langsung"}
+        </button>
       </div>
 
-      <form onSubmit={(e) => void handleSubmit(e)} noValidate className="mt-6 space-y-5">
+      <div
+        className={
+          showPreview
+            ? "mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(340px,0.75fr)]"
+            : "mt-6"
+        }
+      >
+      <form onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-5">
         {errorMsg && (
           <div
             role="alert"
@@ -450,6 +522,12 @@ export function InvitationContentForm({
               className="mt-1.5 w-full border border-[#40362f]/20 bg-[#f8f6f1] px-3.5 py-2.5 text-sm text-[#28231f] focus:border-[#40362f] focus:outline-none disabled:opacity-60"
             />
           </div>
+
+          <StoryTimelineEditor
+            items={storyItems}
+            disabled={saving}
+            onChange={handleStoryItemsChange}
+          />
 
           <div className="border-t border-[#e9e0d5] pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -648,6 +726,27 @@ export function InvitationContentForm({
           </button>
         </div>
       </form>
+
+      {showPreview && (
+        <InvitationLivePreview
+          order={order}
+          couple={couple}
+          openingText={openingText}
+          quoteText={quoteText}
+          closingText={closingText}
+          storyItems={storyItems}
+          features={features}
+          musicTrack={musicTrack}
+          gift={{
+            bankName: giftBankName,
+            accountNumber: giftAccountNumber,
+            accountHolder: giftAccountHolder,
+            giftAddress,
+            giftMapsUrl,
+          }}
+        />
+      )}
+      </div>
     </section>
   );
 }

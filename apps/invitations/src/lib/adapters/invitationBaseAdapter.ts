@@ -239,16 +239,29 @@ export function buildBaseInvitationData(
     caption: item.caption?.trim() || undefined,
   }));
 
-  const storyText = couple.story?.trim();
-  const mappedStory = storyText
-    ? [
-        {
-          year: "Kisah Kami",
-          title: "Perjalanan Cinta",
-          description: storyText,
-        },
-      ]
+  const storyItemsFromContent = Array.isArray(content.story_items)
+    ? content.story_items.filter(
+        (item) => item && (item.title?.trim() || item.description?.trim()),
+      )
     : [];
+  const storyText = couple.story?.trim();
+  const mappedStory =
+    storyItemsFromContent.length > 0
+      ? storyItemsFromContent.map((item) => ({
+          year: item.year?.trim() || "Kisah Kami",
+          ...(item.label?.trim() ? { label: item.label.trim() } : {}),
+          title: item.title?.trim() || "Momen Spesial",
+          description: item.description?.trim() || "",
+        }))
+      : storyText
+        ? [
+            {
+              year: "Kisah Kami",
+              title: "Perjalanan Cinta",
+              description: storyText,
+            },
+          ]
+        : [];
 
   const quoteText = content.quote_text?.trim() || demoBase.quote;
   const closingText = content.closing_text?.trim() || fallbackClosingText;
