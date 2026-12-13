@@ -38,42 +38,51 @@ export function AdminOrderDetailPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
 
-  const loadOrder = useCallback(async () => {
-    if (!id) {
-      setNotFound(true);
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    setFetchError(null);
-    setNotFound(false);
-
-    try {
-      const record = await getOrderById(id);
-      if (!record) {
-        setOrder(null);
+  const loadOrder = useCallback(
+    async (silent = false) => {
+      if (!id) {
         setNotFound(true);
+        setLoading(false);
         return;
       }
 
-      setOrder(record);
-      setOrderStatus(record.order_status);
-      setPaymentStatus(record.payment_status);
-      setInternalNotes(record.internal_notes ?? "");
-    } catch (err) {
-      setFetchError(
-        err instanceof Error
-          ? err.message
-          : "Gagal memuat detail pesanan. Silakan coba kembali.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
+      if (!silent) {
+        setLoading(true);
+      }
+      setFetchError(null);
+      setNotFound(false);
+
+      try {
+        const record = await getOrderById(id);
+        if (!record) {
+          setOrder(null);
+          setNotFound(true);
+          return;
+        }
+
+        setOrder(record);
+        setOrderStatus(record.order_status);
+        setPaymentStatus(record.payment_status);
+        setInternalNotes(record.internal_notes ?? "");
+      } catch (err) {
+        setFetchError(
+          err instanceof Error
+            ? err.message
+            : "Gagal memuat detail pesanan. Silakan coba kembali.",
+        );
+      } finally {
+        if (!silent) {
+          setLoading(false);
+        }
+      }
+    },
+    [id],
+  );
+
+  const refreshOrder = useCallback(() => loadOrder(true), [loadOrder]);
 
   useEffect(() => {
-    void loadOrder();
+    void loadOrder(false);
   }, [loadOrder]);
 
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
@@ -323,9 +332,9 @@ export function AdminOrderDetailPage() {
               </div>
             </section>
 
-            <OrderFormLinkCard order={order} onOrderUpdated={loadOrder} />
+            <OrderFormLinkCard order={order} onOrderUpdated={refreshOrder} />
 
-            <OrderPublishCard order={order} onOrderUpdated={loadOrder} />
+            <OrderPublishCard order={order} onOrderUpdated={refreshOrder} />
 
             <OrderCouplePortalCard order={order} />
           </div>
