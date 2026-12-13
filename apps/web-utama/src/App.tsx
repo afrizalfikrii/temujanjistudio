@@ -8,6 +8,8 @@ import { AdminCustomersPage } from "./pages/AdminCustomersPage";
 import { AdminLoginPage } from "./pages/AdminLoginPage";
 import { AdminOrderDetailPage } from "./pages/AdminOrderDetailPage";
 import { AdminOrdersPage } from "./pages/AdminOrdersPage";
+import { AdminSettingsPage } from "./pages/AdminSettingsPage";
+import { AdminTemplatesPage } from "./pages/AdminTemplatesPage";
 import { CouplePortalPage } from "./pages/CouplePortalPage";
 import { CustomerFormPage } from "./pages/CustomerFormPage";
 import { HomePage } from "./pages/HomePage";
@@ -31,6 +33,10 @@ function RouteTitleSync() {
       document.title = "Daftar Pelanggan — Temu Janji Studio";
     } else if (pathname.startsWith("/studio/customers/")) {
       document.title = "Data Mempelai & Undangan — Temu Janji Studio";
+    } else if (pathname === "/studio/templates") {
+      document.title = "Katalog Tema — Temu Janji Studio";
+    } else if (pathname === "/studio/settings") {
+      document.title = "Pengaturan Studio — Temu Janji Studio";
     } else if (pathname.startsWith("/form/")) {
       document.title = "Formulir Data Undangan — Temu Janji Studio";
     } else if (pathname.startsWith("/kelola/")) {
@@ -87,6 +93,22 @@ function App() {
           element={
             <AdminProtectedRoute>
               <AdminCustomerDetailPage />
+            </AdminProtectedRoute>
+          }
+        />
+        <Route
+          path="/studio/templates"
+          element={
+            <AdminProtectedRoute>
+              <AdminTemplatesPage />
+            </AdminProtectedRoute>
+          }
+        />
+        <Route
+          path="/studio/settings"
+          element={
+            <AdminProtectedRoute>
+              <AdminSettingsPage />
             </AdminProtectedRoute>
           }
         />

@@ -23,8 +23,18 @@ const SIDEBAR_ITEMS: SidebarNavItem[] = [
     to: "/studio/customers",
     matchPrefix: "/studio/customers",
   },
-  { id: "templates", label: "Templates" },
-  { id: "settings", label: "Settings" },
+  {
+    id: "templates",
+    label: "Templates",
+    to: "/studio/templates",
+    matchPrefix: "/studio/templates",
+  },
+  {
+    id: "settings",
+    label: "Settings",
+    to: "/studio/settings",
+    matchPrefix: "/studio/settings",
+  },
 ];
 
 interface StudioLayoutProps {
