@@ -17,6 +17,7 @@ export function OrderPublishCard({ order, onOrderUpdated }: OrderPublishCardProp
   const [suggestion, setSuggestion] = useState<string | null>(null);
   const [coupleReady, setCoupleReady] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -58,6 +59,35 @@ export function OrderPublishCard({ order, onOrderUpdated }: OrderPublishCardProp
   const trimmedInput = slugInput.trim();
   const slugDirty = trimmedInput !== (savedSlug ?? "");
   const publicPath = savedSlug ? `/${order.template_slug}/${savedSlug}` : null;
+  const invitationsBaseUrl = (
+    import.meta.env.VITE_INVITATIONS_URL?.trim() ||
+    (import.meta.env.DEV ? "http://localhost:5174" : "")
+  ).replace(/\/+$/, "");
+  const publicUrl = publicPath
+    ? invitationsBaseUrl
+      ? `${invitationsBaseUrl}${publicPath}`
+      : publicPath
+    : null;
+
+  const handleCopyPublicLink = async () => {
+    if (!publicUrl) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(publicUrl);
+      } else {
+        const input = document.createElement("input");
+        input.value = publicUrl;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand("copy");
+        document.body.removeChild(input);
+      }
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2500);
+    } catch {
+      setError("Gagal menyalin tautan undangan. Silakan salin manual dari kotak di atas.");
+    }
+  };
 
   const handleSaveSlug = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -172,11 +202,32 @@ export function OrderPublishCard({ order, onOrderUpdated }: OrderPublishCardProp
         </div>
       </form>
 
-      {publicPath && (
-        <p className="mt-4 text-xs text-[#5c5249]">
-          Alamat publik:{" "}
-          <code className="rounded bg-[#e9e0d5] px-1.5 py-0.5 font-mono">{publicPath}</code>
-        </p>
+      {publicUrl && (
+        <div className="mt-4 border border-[#e9e0d5] bg-white/80 p-3.5">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8e8175]">
+            Link Undangan Lengkap {isPublished ? "(Siap Dibagikan)" : "(Aktif Setelah Diterbitkan)"}
+          </p>
+          <p className="mt-1.5 break-all font-mono text-xs text-[#28231f]">
+            {publicUrl}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => void handleCopyPublicLink()}
+              className="button button-outline cursor-pointer px-4 py-2 text-[10px]"
+            >
+              {copiedLink ? "Link Tersalin ✓" : "Salin Link Undangan"}
+            </button>
+            <a
+              href={publicUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="button button-outline px-4 py-2 text-[10px]"
+            >
+              Buka Undangan
+            </a>
+          </div>
+        </div>
       )}
 
       <div className="mt-5 border-t border-[#e9e0d5] pt-5">
