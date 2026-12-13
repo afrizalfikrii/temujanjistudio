@@ -1,5 +1,5 @@
 import { FormEvent, Fragment, useState } from "react";
-import { ArrowIcon, copyToClipboard, useCountdown } from "@temu-janji/shared";
+import { ArrowIcon, copyToClipboard, getGuestNameFromUrl, useCountdown } from "@temu-janji/shared";
 import type { RoselleDemoData } from "../../data/demos/roselle";
 import {
   useInvitationSubmissions,
@@ -75,6 +75,7 @@ export default function RoselleTheme({
   const showGift = data.features?.showGift ?? true;
   const showRsvp = data.features?.showRsvp ?? true;
   const showWishes = data.features?.showWishes ?? true;
+  const guestName = getGuestNameFromUrl();
   const {
     rsvpSubmitting,
     rsvpError,
@@ -145,6 +146,16 @@ export default function RoselleTheme({
               {data.groom.shortName} <i>&amp;</i> {data.bride.shortName}
             </h1>
             <p className="hero-date">{data.heroDateText}</p>
+            {guestName && (
+              <div style={{ margin: "0.85rem 0" }}>
+                <p style={{ fontSize: "0.7rem", letterSpacing: "0.18em", textTransform: "uppercase", opacity: 0.82 }}>
+                  Kepada Yth. Bapak/Ibu/Saudara/i
+                </p>
+                <p style={{ marginTop: "0.25rem", fontSize: "1.15rem", fontWeight: 500 }}>
+                  {guestName}
+                </p>
+              </div>
+            )}
             <button className="outline-button light" type="button" onClick={openInvitation}>
               <span>Open Invitation</span>
               <ArrowIcon />

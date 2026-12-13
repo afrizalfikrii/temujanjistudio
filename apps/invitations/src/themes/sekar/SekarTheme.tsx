@@ -4,6 +4,7 @@ import {
   copyToClipboard,
   useCountdown,
   useInvitationAudio,
+  getGuestNameFromUrl,
   type WishItem,
 } from "@temu-janji/shared";
 import type { SekarDemoData } from "../../data/demos/sekar";
@@ -176,6 +177,7 @@ export default function SekarTheme({
   const showGift = data.features?.showGift ?? true;
   const showRsvp = data.features?.showRsvp ?? true;
   const showWishes = data.features?.showWishes ?? true;
+  const guestName = getGuestNameFromUrl();
   const [copiedAccount, setCopiedAccount] = useState(false);
 
   const [rsvpName, setRsvpName] = useState("");
@@ -406,6 +408,16 @@ export default function SekarTheme({
             </h1>
             <div className="hero-divider" aria-hidden="true" />
             <p className="hero-date">{data.heroDateDisplay}</p>
+            {guestName && (
+              <div style={{ margin: "0.85rem 0" }}>
+                <p style={{ fontSize: "0.7rem", letterSpacing: "0.18em", textTransform: "uppercase", opacity: 0.8 }}>
+                  Kepada Yth. Bapak/Ibu/Saudara/i
+                </p>
+                <p style={{ marginTop: "0.25rem", fontSize: "1.15rem", fontWeight: 500 }}>
+                  {guestName}
+                </p>
+              </div>
+            )}
             <button
               type="button"
               className="pusaka-btn pusaka-btn--solid"

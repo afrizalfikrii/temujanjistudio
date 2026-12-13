@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowIcon, copyToClipboard, useCountdown } from "@temu-janji/shared";
+import { ArrowIcon, copyToClipboard, getGuestNameFromUrl, useCountdown } from "@temu-janji/shared";
 import type { EloraDemoData } from "../../data/demos/elora";
 import {
   useInvitationSubmissions,
@@ -87,6 +87,7 @@ export default function EloraTheme({
   const showGift = data.features?.showGift ?? true;
   const showRsvp = data.features?.showRsvp ?? true;
   const showWishes = data.features?.showWishes ?? true;
+  const guestName = getGuestNameFromUrl();
   const {
     rsvpSubmitting,
     rsvpError,
@@ -182,6 +183,16 @@ export default function EloraTheme({
             </div>
             <div className="hero-meta">
               <p>{data.heroDateText}</p>
+              {guestName && (
+                <div style={{ margin: "0.75rem 0" }}>
+                  <p style={{ fontSize: "0.7rem", letterSpacing: "0.18em", textTransform: "uppercase", opacity: 0.78 }}>
+                    Kepada Yth. Bapak/Ibu/Saudara/i
+                  </p>
+                  <p style={{ marginTop: "0.2rem", fontSize: "1.1rem", fontWeight: 500 }}>
+                    {guestName}
+                  </p>
+                </div>
+              )}
               <a className="text-button" href="#intro">
                 Buka Undangan <ArrowIcon />
               </a>

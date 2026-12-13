@@ -21,4 +21,5 @@ export {
   type StudioMusicTrack,
 } from "./constants/music";
 export { copyToClipboard } from "./utils/clipboard";
+export { getGuestNameFromUrl } from "./utils/guestName";
 export { ArrowIcon } from "./components/Icons";

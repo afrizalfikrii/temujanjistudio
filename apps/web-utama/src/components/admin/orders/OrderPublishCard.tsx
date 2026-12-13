@@ -18,6 +18,7 @@ export function OrderPublishCard({ order, onOrderUpdated }: OrderPublishCardProp
   const [coupleReady, setCoupleReady] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [guestNameInput, setGuestNameInput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -63,10 +64,16 @@ export function OrderPublishCard({ order, onOrderUpdated }: OrderPublishCardProp
     import.meta.env.VITE_INVITATIONS_URL?.trim() ||
     (import.meta.env.DEV ? "http://localhost:5174" : "")
   ).replace(/\/+$/, "");
-  const publicUrl = publicPath
+  const basePublicUrl = publicPath
     ? invitationsBaseUrl
       ? `${invitationsBaseUrl}${publicPath}`
       : publicPath
+    : null;
+  const trimmedGuest = guestNameInput.trim();
+  const publicUrl = basePublicUrl
+    ? trimmedGuest
+      ? `${basePublicUrl}?to=${encodeURIComponent(trimmedGuest)}`
+      : basePublicUrl
     : null;
 
   const handleCopyPublicLink = async () => {
@@ -210,6 +217,22 @@ export function OrderPublishCard({ order, onOrderUpdated }: OrderPublishCardProp
           <p className="mt-1.5 break-all font-mono text-xs text-[#28231f]">
             {publicUrl}
           </p>
+          <div className="mt-3">
+            <label
+              htmlFor="guest-name-query"
+              className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8e8175]"
+            >
+              Nama Tamu Opsional (?to=...)
+            </label>
+            <input
+              id="guest-name-query"
+              type="text"
+              value={guestNameInput}
+              onChange={(e) => setGuestNameInput(e.target.value)}
+              placeholder="Contoh: Bapak Budi & Ibu (kosongkan jika link umum)"
+              className="mt-1 w-full border border-[#40362f]/20 bg-[#f8f6f1] px-3 py-1.5 text-xs text-[#28231f] focus:border-[#40362f] focus:outline-none"
+            />
+          </div>
           <div className="mt-3 flex flex-wrap items-center gap-2.5">
             <button
               type="button"

@@ -2,6 +2,7 @@ import { FormEvent, MouseEvent, useEffect, useState } from "react";
 import {
   ArrowIcon,
   copyToClipboard,
+  getGuestNameFromUrl,
   useCountdown,
   useInvitationAudio,
 } from "@temu-janji/shared";
@@ -136,6 +137,7 @@ export default function ModernClassicTheme({
   const showGift = data.features?.showGift ?? true;
   const showRsvp = data.features?.showRsvp ?? true;
   const showWishes = data.features?.showWishes ?? true;
+  const guestName = getGuestNameFromUrl();
   const [copied, setCopied] = useState(false);
   const [rsvpSent, setRsvpSent] = useState(false);
   const [rsvpSubmitting, setRsvpSubmitting] = useState(false);
@@ -316,6 +318,16 @@ export default function ModernClassicTheme({
             </h1>
             <p className="opening-date">{data.openingDateNumeric}</p>
           </div>
+          {guestName && (
+            <div style={{ margin: "1.25rem 0 0.75rem", textAlign: "center" }}>
+              <p style={{ fontSize: "0.7rem", letterSpacing: "0.18em", textTransform: "uppercase", opacity: 0.75 }}>
+                Kepada Yth. Bapak/Ibu/Saudara/i
+              </p>
+              <p style={{ marginTop: "0.35rem", fontSize: "1.2rem", fontWeight: 500 }}>
+                {guestName}
+              </p>
+            </div>
+          )}
           <button className="open-button" type="button" onClick={openInvitation}>
             Buka undangan <ArrowIcon />
           </button>

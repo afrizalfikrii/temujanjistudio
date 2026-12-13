@@ -1,5 +1,5 @@
 import { FormEvent, useMemo, useState } from "react";
-import { ArrowIcon, copyToClipboard, useCountdown } from "@temu-janji/shared";
+import { ArrowIcon, copyToClipboard, getGuestNameFromUrl, useCountdown } from "@temu-janji/shared";
 import type { AureliaDemoData } from "../../data/demos/aurelia";
 import {
   useInvitationSubmissions,
@@ -74,6 +74,7 @@ export default function AureliaTheme({
   const showGift = data.features?.showGift ?? true;
   const showRsvp = data.features?.showRsvp ?? true;
   const showWishes = data.features?.showWishes ?? true;
+  const guestName = getGuestNameFromUrl();
   const {
     rsvpSubmitting,
     rsvpError,
@@ -174,6 +175,16 @@ export default function AureliaTheme({
               <span>{data.heroDayName}</span>
               <strong>{data.heroDateDisplay}</strong>
             </div>
+            {guestName && (
+              <div style={{ margin: "1rem 0 0.5rem" }}>
+                <p style={{ fontSize: "0.7rem", letterSpacing: "0.18em", textTransform: "uppercase", opacity: 0.78 }}>
+                  Kepada Yth. Bapak/Ibu/Saudara/i
+                </p>
+                <p style={{ marginTop: "0.25rem", fontSize: "1.15rem", fontWeight: 500 }}>
+                  {guestName}
+                </p>
+              </div>
+            )}
             {!opened ? (
               <button className="primary-button hero-button" type="button" onClick={openInvitation}>
                 Buka Undangan <ArrowIcon />

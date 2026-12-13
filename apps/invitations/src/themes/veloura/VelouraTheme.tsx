@@ -1,6 +1,7 @@
 import { FormEvent, Fragment, useState } from "react";
 import {
   copyToClipboard,
+  getGuestNameFromUrl,
   useCountdown,
   useInvitationAudio,
 } from "@temu-janji/shared";
@@ -63,6 +64,7 @@ export default function VelouraTheme({
   const showGift = data.features?.showGift ?? true;
   const showRsvp = data.features?.showRsvp ?? true;
   const showWishes = data.features?.showWishes ?? true;
+  const guestName = getGuestNameFromUrl();
   const {
     rsvpSubmitting,
     rsvpError,
@@ -160,6 +162,16 @@ export default function VelouraTheme({
               <span className="tiny">{data.heroDayName}</span>
               <strong>{data.heroDateDisplay}</strong>
             </div>
+            {guestName && (
+              <div style={{ margin: "0.75rem 0" }}>
+                <p style={{ fontSize: "0.7rem", letterSpacing: "0.18em", textTransform: "uppercase", opacity: 0.78 }}>
+                  Kepada Yth. Bapak/Ibu/Saudara/i
+                </p>
+                <p style={{ marginTop: "0.25rem", fontSize: "1.1rem", fontWeight: 500 }}>
+                  {guestName}
+                </p>
+              </div>
+            )}
             <button
               className="text-button"
               type="button"
