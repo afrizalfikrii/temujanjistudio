@@ -252,6 +252,49 @@ function adaptInvitationByTheme(
   }
 }
 
+function PublicInvitationLoadingScreen({ themeLabel }: { themeLabel?: string }) {
+  return (
+    <main
+      aria-busy="true"
+      aria-live="polite"
+      className="flex min-h-screen flex-col items-center justify-center bg-[#f8f6f1] px-6 py-14 text-[#28231f]"
+    >
+      <div className="flex flex-col items-center text-center">
+        <div className="relative flex h-20 w-20 items-center justify-center">
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full border border-[#e9e0d5]"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 animate-spin rounded-full border border-transparent border-t-[#c8b28d]"
+            style={{ animationDuration: "1.8s" }}
+          />
+          <span
+            className="text-2xl italic tracking-tight text-[#40362f]"
+            style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
+          >
+            tj.
+          </span>
+        </div>
+
+        <p className="mt-7 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8e8175]">
+          {themeLabel ? `${themeLabel} · ` : ""}Temu Janji Studio
+        </p>
+        <p
+          className="mt-2 text-2xl text-[#28231f]"
+          style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
+        >
+          Menyiapkan Undangan...
+        </p>
+        <div className="mt-5 h-[1px] w-28 overflow-hidden bg-[#e9e0d5]">
+          <div className="h-full w-1/2 animate-pulse bg-[#c8b28d]" />
+        </div>
+      </div>
+    </main>
+  );
+}
+
 function PublicInvitationStatusScreen({
   title,
   message,
@@ -386,12 +429,7 @@ export default function App() {
 
   if (route.activeMeta && route.invitationSlug) {
     if (publicState.status === "loading" || publicState.status === "idle") {
-      return (
-        <PublicInvitationStatusScreen
-          title="Memuat Undangan..."
-          message="Mohon tunggu sebentar, kami sedang menyiapkan undangan pernikahan ini."
-        />
-      );
+      return <PublicInvitationLoadingScreen themeLabel={route.activeMeta.name} />;
     }
 
     if (publicState.status === "not_found") {
@@ -481,7 +519,7 @@ export default function App() {
     };
 
     return (
-      <Suspense fallback={<div className="p-8 text-sm text-[#5c5249]">Memuat undangan...</div>}>
+      <Suspense fallback={<PublicInvitationLoadingScreen themeLabel={route.activeMeta.name} />}>
         {renderDynamicTheme()}
       </Suspense>
     );
@@ -489,7 +527,7 @@ export default function App() {
 
   if (activeSlug === "modern-classic") {
     return (
-      <Suspense fallback={<div className="p-8 text-sm text-[#5c5249]">Memuat undangan...</div>}>
+      <Suspense fallback={<PublicInvitationLoadingScreen themeLabel="CLASSIQUE" />}>
         <ModernClassicTheme data={modernClassicDemo} />
       </Suspense>
     );
@@ -497,7 +535,7 @@ export default function App() {
 
   if (activeSlug === "aurelia") {
     return (
-      <Suspense fallback={<div className="p-8 text-sm text-[#5c5249]">Memuat undangan...</div>}>
+      <Suspense fallback={<PublicInvitationLoadingScreen themeLabel="PRESTIGE" />}>
         <AureliaTheme data={aureliaDemo} />
       </Suspense>
     );
@@ -505,7 +543,7 @@ export default function App() {
 
   if (activeSlug === "elora") {
     return (
-      <Suspense fallback={<div className="p-8 text-sm text-[#5c5249]">Memuat undangan...</div>}>
+      <Suspense fallback={<PublicInvitationLoadingScreen themeLabel="VERDANT" />}>
         <EloraTheme data={eloraDemo} />
       </Suspense>
     );
@@ -513,7 +551,7 @@ export default function App() {
 
   if (activeSlug === "roselle") {
     return (
-      <Suspense fallback={<div className="p-8 text-sm text-[#5c5249]">Memuat undangan...</div>}>
+      <Suspense fallback={<PublicInvitationLoadingScreen themeLabel="TENDRE" />}>
         <RoselleTheme data={roselleDemo} />
       </Suspense>
     );
@@ -521,7 +559,7 @@ export default function App() {
 
   if (activeSlug === "veloura") {
     return (
-      <Suspense fallback={<div className="p-8 text-sm text-[#5c5249]">Memuat undangan...</div>}>
+      <Suspense fallback={<PublicInvitationLoadingScreen themeLabel="MONOGRAPH" />}>
         <VelouraTheme data={velouraDemo} />
       </Suspense>
     );
@@ -529,7 +567,7 @@ export default function App() {
 
   if (activeSlug === "sekar") {
     return (
-      <Suspense fallback={<div className="p-8 text-sm text-[#5c5249]">Memuat undangan...</div>}>
+      <Suspense fallback={<PublicInvitationLoadingScreen themeLabel="PUSAKA" />}>
         <SekarTheme data={sekarDemo} />
       </Suspense>
     );
