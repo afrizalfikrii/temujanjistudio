@@ -415,6 +415,8 @@ export async function fetchCustomerFormSession(
 export async function uploadCustomerGalleryPhoto(params: {
   token: string;
   file: File;
+  displayFile?: File | null;
+  thumbFile?: File | null;
   caption: string | null;
   altText: string | null;
   displayOrder: number;
@@ -430,6 +432,8 @@ export async function uploadCustomerGalleryPhoto(params: {
   formData.append("action", "upload-gallery");
   formData.append("token", normalized);
   formData.append("file", params.file);
+  if (params.displayFile) formData.append("display_file", params.displayFile);
+  if (params.thumbFile) formData.append("thumb_file", params.thumbFile);
   if (params.caption) formData.append("caption", params.caption);
   if (params.altText) formData.append("alt_text", params.altText);
   formData.append("display_order", String(params.displayOrder));

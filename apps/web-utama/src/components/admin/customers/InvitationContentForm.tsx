@@ -1,5 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
+import {
+  getThemeFieldSupport,
+  type FamilyInfoContent,
+  type InvitationExtrasContent,
+} from "@temu-janji/shared";
 import { upsertInvitationContent } from "../../../lib/customers";
+import { FamilyOrderFields } from "../../shared/FamilyOrderFields";
 import {
   PACKAGE_TIER_PRESETS,
   STUDIO_MUSIC_OPTIONS,
@@ -68,6 +74,32 @@ function extractStoryItems(
     .filter((item): item is StoryDraftItem => item !== null);
 }
 
+function extractFamilyInfo(
+  content: Record<string, unknown> | null | undefined,
+): FamilyInfoContent {
+  const raw =
+    content &&
+    typeof content.family_info === "object" &&
+    content.family_info &&
+    !Array.isArray(content.family_info)
+      ? (content.family_info as FamilyInfoContent)
+      : {};
+  return { ...raw };
+}
+
+function extractExtras(
+  content: Record<string, unknown> | null | undefined,
+): InvitationExtrasContent {
+  const raw =
+    content &&
+    typeof content.extras === "object" &&
+    content.extras &&
+    !Array.isArray(content.extras)
+      ? (content.extras as InvitationExtrasContent)
+      : {};
+  return { ...raw };
+}
+
 function isValidOptionalHttpUrl(raw: string): boolean {
   const trimmed = raw.trim();
   if (!trimmed) return true;
@@ -131,6 +163,12 @@ export function InvitationContentForm({
   const [storyItems, setStoryItems] = useState<StoryDraftItem[]>(() =>
     extractStoryItems(invitationContent?.content),
   );
+  const [familyInfo, setFamilyInfo] = useState<FamilyInfoContent>(() =>
+    extractFamilyInfo(invitationContent?.content),
+  );
+  const [extras, setExtras] = useState<InvitationExtrasContent>(() =>
+    extractExtras(invitationContent?.content),
+  );
 
   const [saving, setSaving] = useState(false);
   const [showPreview, setShowPreview] = useState(true);
@@ -168,6 +206,8 @@ export function InvitationContentForm({
     setGiftAddress(nextGift.giftAddress);
     setGiftMapsUrl(nextGift.giftMapsUrl);
     setStoryItems(extractStoryItems(invitationContent?.content));
+    setFamilyInfo(extractFamilyInfo(invitationContent?.content));
+    setExtras(extractExtras(invitationContent?.content));
   }, [invitationContent]);
 
   const syncThemeSettings = (patch: Record<string, unknown>) => {
@@ -271,6 +311,43 @@ export function InvitationContentForm({
       delete baseObj.story_items;
     } else {
       baseObj.story_items = cleaned;
+    }
+    setContentJsonText(JSON.stringify(baseObj, null, 2));
+  };
+
+  const handleFamilyInfoChange = (nextFamily: FamilyInfoContent) => {
+    setFamilyInfo(nextFamily);
+    const parsed = parseJsonObjectText(contentJsonText, "Content JSONB");
+    const baseObj: Record<string, unknown> = parsed.ok ? { ...parsed.value } : {};
+    if (Object.keys(nextFamily).length === 0) {
+      delete baseObj.family_info;
+    } else {
+      baseObj.family_info = nextFamily;
+    }
+    setContentJsonText(JSON.stringify(baseObj, null, 2));
+  };
+
+  const handleExtrasChange = (
+    field: keyof InvitationExtrasContent,
+    value: string,
+  ) => {
+    const nextExtras: InvitationExtrasContent = { ...extras };
+    if (value.trim()) {
+      nextExtras[field] = value;
+    } else {
+      delete nextExtras[field];
+    }
+    setExtras(nextExtras);
+    const parsed = parseJsonObjectText(contentJsonText, "Content JSONB");
+    const baseObj: Record<string, unknown> = parsed.ok ? { ...parsed.value } : {};
+    const cleaned: Record<string, string> = {};
+    for (const [k, v] of Object.entries(nextExtras)) {
+      if (typeof v === "string" && v.trim()) cleaned[k] = v.trim();
+    }
+    if (Object.keys(cleaned).length === 0) {
+      delete baseObj.extras;
+    } else {
+      baseObj.extras = cleaned;
     }
     setContentJsonText(JSON.stringify(baseObj, null, 2));
   };
@@ -530,6 +607,119 @@ export function InvitationContentForm({
           />
 
           <div className="border-t border-[#e9e0d5] pt-4">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8e8175]">
+              Urutan Anak, Keluarga &amp; Instagram Mempelai
+            </p>
+            <p className="mt-1 text-xs text-[#5c5249]">
+              Atur keterangan urutan anak dan akun Instagram tanpa mengubah JSON manual.
+            </p>
+            <div className="mt-3">
+              <FamilyOrderFields
+                value={familyInfo}
+                onChange={handleFamilyInfoChange}
+                brideParentsPreview={
+                  [couple?.bride_father_name, couple?.bride_mother_name]
+                    .filter(Boolean)
+                    .join(" & ") || "Bapak ... & Ibu ..."
+                }
+                groomParentsPreview={
+                  [couple?.groom_father_name, couple?.groom_mother_name]
+                    .filter(Boolean)
+                    .join(" & ") || "Bapak ... & Ibu ..."
+                }
+                showInstagram={true}
+                disabled={saving}
+              />
+            </div>
+          </div>
+
+          <div className="border-t border-[#e9e0d5] pt-4">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8e8175]">
+              Pengaturan Tambahan &amp; Khusus Tema
+            </p>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="content-rsvp-deadline"
+                  className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8e8175]"
+                >
+                  Batas Waktu Konfirmasi RSVP
+                </label>
+                <input
+                  id="content-rsvp-deadline"
+                  type="text"
+                  disabled={saving}
+                  value={extras.rsvp_deadline ?? ""}
+                  onChange={(e) => handleExtrasChange("rsvp_deadline", e.target.value)}
+                  placeholder="Contoh: 10 November 2026"
+                  className="mt-1.5 w-full border border-[#40362f]/20 bg-[#f8f6f1] px-3.5 py-2 text-sm text-[#28231f] focus:border-[#40362f] focus:outline-none disabled:opacity-60"
+                />
+              </div>
+
+              {getThemeFieldSupport(order?.template_slug).supportsHashtag && (
+                <div>
+                  <label
+                    htmlFor="content-hashtag"
+                    className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8e8175]"
+                  >
+                    Hashtag Pernikahan (CLASSIQUE / PUSAKA)
+                  </label>
+                  <input
+                    id="content-hashtag"
+                    type="text"
+                    disabled={saving}
+                    value={extras.hashtag ?? ""}
+                    onChange={(e) => handleExtrasChange("hashtag", e.target.value)}
+                    placeholder="Contoh: #ARUNABANYU"
+                    className="mt-1.5 w-full border border-[#40362f]/20 bg-[#f8f6f1] px-3.5 py-2 text-sm text-[#28231f] focus:border-[#40362f] focus:outline-none disabled:opacity-60"
+                  />
+                </div>
+              )}
+            </div>
+
+            {getThemeFieldSupport(order?.template_slug).supportsPusakaIntro && (
+              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="content-intro-greeting"
+                    className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8e8175]"
+                  >
+                    Salam Pembuka (Khusus PUSAKA)
+                  </label>
+                  <input
+                    id="content-intro-greeting"
+                    type="text"
+                    disabled={saving}
+                    value={extras.intro_greeting ?? ""}
+                    onChange={(e) => handleExtrasChange("intro_greeting", e.target.value)}
+                    placeholder="Contoh: Rahayu · Assalamu'alaikum Wr. Wb."
+                    className="mt-1.5 w-full border border-[#40362f]/20 bg-[#f8f6f1] px-3.5 py-2 text-sm text-[#28231f] focus:border-[#40362f] focus:outline-none disabled:opacity-60"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="content-quote-translation"
+                    className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8e8175]"
+                  >
+                    Arti / Terjemahan Kutipan (Khusus PUSAKA)
+                  </label>
+                  <textarea
+                    id="content-quote-translation"
+                    rows={2}
+                    disabled={saving}
+                    value={extras.intro_quote_translation ?? ""}
+                    onChange={(e) =>
+                      handleExtrasChange("intro_quote_translation", e.target.value)
+                    }
+                    placeholder="Terjemahan atau makna kutipan pembuka"
+                    className="mt-1.5 w-full border border-[#40362f]/20 bg-[#f8f6f1] px-3.5 py-2 text-sm text-[#28231f] focus:border-[#40362f] focus:outline-none disabled:opacity-60"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="border-t border-[#e9e0d5] pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8e8175]">
                 Hadiah Digital &amp; Alamat Kirim Kado (Opsional)
@@ -735,6 +925,8 @@ export function InvitationContentForm({
           quoteText={quoteText}
           closingText={closingText}
           storyItems={storyItems}
+          familyInfo={familyInfo}
+          extras={extras}
           features={features}
           musicTrack={musicTrack}
           gift={{

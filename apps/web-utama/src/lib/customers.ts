@@ -1,5 +1,6 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { prepareGalleryImageVariants } from "./imageOptimizer";
 import { isValidUuid } from "../types/order";
 import {
   validateEventInput,
@@ -31,7 +32,7 @@ const CONTENT_COLUMNS =
   "id, order_id, opening_text, quote_text, closing_text, content, theme_settings, created_at, updated_at";
 
 const GALLERY_COLUMNS =
-  "id, order_id, storage_path, caption, alt_text, display_order, is_cover, photo_role, created_at";
+  "id, order_id, storage_path, display_path, thumb_path, caption, alt_text, display_order, is_cover, photo_role, created_at";
 
 const RSVP_COLUMNS =
   "id, order_id, guest_name, attendance, guest_count, guest_phone, created_at, updated_at";
@@ -344,13 +345,20 @@ export async function listGalleryWithSignedUrls(
     return [];
   }
 
-  const paths = rows.map((row) => row.storage_path);
+  const pathsToSign = Array.from(
+    new Set(
+      rows.flatMap((row) => {
+        const previewPath = row.thumb_path ?? row.display_path ?? row.storage_path;
+        return [previewPath, row.storage_path];
+      }),
+    ),
+  );
   const { data: signedData, error: signedError } = await supabase.storage
     .from(GALLERY_BUCKET)
-    .createSignedUrls(paths, SIGNED_URL_EXPIRY_SECONDS);
+    .createSignedUrls(pathsToSign, SIGNED_URL_EXPIRY_SECONDS);
 
   if (signedError || !signedData) {
-    return rows.map((row) => ({ ...row, signedUrl: null }));
+    return rows.map((row) => ({ ...row, signedUrl: null, thumbUrl: null, originalUrl: null }));
   }
 
   const urlByPath = new Map<string, string | null>();
@@ -360,10 +368,16 @@ export async function listGalleryWithSignedUrls(
     }
   }
 
-  return rows.map((row) => ({
-    ...row,
-    signedUrl: urlByPath.get(row.storage_path) ?? null,
-  }));
+  return rows.map((row) => {
+    const previewPath = row.thumb_path ?? row.display_path ?? row.storage_path;
+    const thumbUrl = urlByPath.get(previewPath) ?? null;
+    return {
+      ...row,
+      signedUrl: thumbUrl,
+      thumbUrl,
+      originalUrl: urlByPath.get(row.storage_path) ?? null,
+    };
+  });
 }
 
 export async function uploadGalleryPhoto(params: {
@@ -388,20 +402,45 @@ export async function uploadGalleryPhoto(params: {
     throw new Error("Urutan foto harus berupa bilangan bulat >= 0.");
   }
 
+  const prepared = await prepareGalleryImageVariants(params.file);
   const ext = getExtensionFromMime(params.file.type);
-  const storagePath = `orders/${params.orderId}/${crypto.randomUUID()}.${ext}`;
+  const baseUuid = crypto.randomUUID();
+  const storagePath = `orders/${params.orderId}/${baseUuid}.${ext}`;
+  const displayPath = prepared.displayFile
+    ? `orders/${params.orderId}/${baseUuid}-display.webp`
+    : null;
+  const thumbPath = prepared.thumbFile
+    ? `orders/${params.orderId}/${baseUuid}-thumb.webp`
+    : null;
 
-  const { error: uploadError } = await supabase.storage
-    .from(GALLERY_BUCKET)
-    .upload(storagePath, params.file, {
-      contentType: params.file.type,
-      upsert: false,
-    });
+  const uploadedPaths: string[] = [];
+  const uploadTargets: Array<{ path: string; file: File }> = [
+    { path: storagePath, file: prepared.originalFile },
+    ...(displayPath && prepared.displayFile
+      ? [{ path: displayPath, file: prepared.displayFile }]
+      : []),
+    ...(thumbPath && prepared.thumbFile
+      ? [{ path: thumbPath, file: prepared.thumbFile }]
+      : []),
+  ];
 
-  if (uploadError) {
-    throw new Error(
-      "Gagal mengunggah file ke Storage. Pastikan ukuran <= 5 MB dan format JPEG/PNG/WebP.",
-    );
+  for (const target of uploadTargets) {
+    const { error: uploadError } = await supabase.storage
+      .from(GALLERY_BUCKET)
+      .upload(target.path, target.file, {
+        contentType: target.file.type,
+        upsert: false,
+      });
+
+    if (uploadError) {
+      if (uploadedPaths.length > 0) {
+        await supabase.storage.from(GALLERY_BUCKET).remove(uploadedPaths);
+      }
+      throw new Error(
+        "Gagal mengunggah file ke Storage. Pastikan ukuran <= 5 MB dan format JPEG/PNG/WebP.",
+      );
+    }
+    uploadedPaths.push(target.path);
   }
 
   const effectiveRole: PhotoRole = params.photoRole ?? "gallery";
@@ -428,7 +467,7 @@ export async function uploadGalleryPhoto(params: {
       .eq("photo_role", effectiveRole);
 
     if (resetRoleError) {
-      await supabase.storage.from(GALLERY_BUCKET).remove([storagePath]);
+      await supabase.storage.from(GALLERY_BUCKET).remove(uploadedPaths);
       throw new Error(mapCustomerDbError(resetRoleError));
     }
   }
@@ -438,6 +477,8 @@ export async function uploadGalleryPhoto(params: {
     .insert({
       order_id: params.orderId,
       storage_path: storagePath,
+      display_path: displayPath,
+      thumb_path: thumbPath,
       caption: params.caption,
       alt_text: params.altText,
       display_order: params.displayOrder,
@@ -448,8 +489,8 @@ export async function uploadGalleryPhoto(params: {
     .single();
 
   if (insertError || !data) {
-    // Rollback file yang terlanjur terunggah agar tidak menjadi file yatim di Storage private.
-    await supabase.storage.from(GALLERY_BUCKET).remove([storagePath]);
+    // Rollback seluruh file yang terlanjur terunggah agar tidak menjadi file yatim di Storage private.
+    await supabase.storage.from(GALLERY_BUCKET).remove(uploadedPaths);
     throw new Error(
       insertError
         ? mapCustomerDbError(insertError)
@@ -586,12 +627,32 @@ export async function setGalleryCover(
 
 export async function deleteGalleryPhoto(
   orderId: string,
-  photo: Pick<GalleryRecord, "id" | "storage_path">,
+  photo: Pick<GalleryRecord, "id" | "storage_path" | "display_path" | "thumb_path">,
 ): Promise<{ storageWarning?: string }> {
   if (!isValidUuid(orderId) || !isValidUuid(photo.id)) {
     throw new Error("ID foto atau pesanan tidak valid.");
   }
 
+  // 1. Hapus seluruh varian file (original, display, thumb) dari Storage TERLEBIH DAHULU
+  const pathsToRemove = [
+    photo.storage_path,
+    photo.display_path,
+    photo.thumb_path,
+  ].filter((p): p is string => typeof p === "string" && p.trim().length > 0);
+
+  if (pathsToRemove.length > 0) {
+    const { error: storageError } = await supabase.storage
+      .from(GALLERY_BUCKET)
+      .remove(pathsToRemove);
+
+    if (storageError) {
+      throw new Error(
+        "Gagal menghapus file dari Storage private. Record database dipertahankan agar Anda dapat mencoba hapus ulang.",
+      );
+    }
+  }
+
+  // 2. Baru hapus record database setelah file Storage aman terhapus
   const { data, error: dbError } = await supabase
     .from("galleries")
     .delete()
@@ -606,17 +667,6 @@ export async function deleteGalleryPhoto(
 
   if (!data) {
     throw new Error("Foto galeri tidak ditemukan atau sudah dihapus.");
-  }
-
-  const { error: storageError } = await supabase.storage
-    .from(GALLERY_BUCKET)
-    .remove([photo.storage_path]);
-
-  if (storageError) {
-    return {
-      storageWarning:
-        "Record foto sudah dihapus dari database, tetapi file fisik di Storage gagal dibersihkan.",
-    };
   }
 
   return {};

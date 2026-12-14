@@ -158,6 +158,8 @@ export interface GalleryRecord {
   id: string;
   order_id: string;
   storage_path: string;
+  display_path?: string | null;
+  thumb_path?: string | null;
   caption: string | null;
   alt_text: string | null;
   display_order: number;
@@ -168,6 +170,8 @@ export interface GalleryRecord {
 
 export interface GalleryItemWithUrl extends GalleryRecord {
   signedUrl: string | null;
+  thumbUrl?: string | null;
+  originalUrl?: string | null;
 }
 
 export interface UpdateGalleryMetaInput {

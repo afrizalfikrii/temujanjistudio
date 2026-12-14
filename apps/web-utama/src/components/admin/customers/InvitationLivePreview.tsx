@@ -1,10 +1,18 @@
 import { useState } from "react";
 import {
+  buildChildOrderLabel,
+  getThemeFieldSupport,
+  normalizeInstagramHandle,
+  type FamilyInfoContent,
+  type InvitationExtrasContent,
+} from "@temu-janji/shared";
+import {
   STUDIO_MUSIC_OPTIONS,
   type CoupleRecord,
   type PackageFeatureFlags,
 } from "../../../types/customer";
 import type { OrderRecord } from "../../../types/order";
+import { buildPublicInvitationUrl } from "../../../types/order";
 import type { StoryDraftItem } from "./StoryTimelineEditor";
 
 interface InvitationLivePreviewProps {
@@ -14,6 +22,8 @@ interface InvitationLivePreviewProps {
   quoteText: string;
   closingText: string;
   storyItems: StoryDraftItem[];
+  familyInfo?: FamilyInfoContent;
+  extras?: InvitationExtrasContent;
   features: PackageFeatureFlags;
   musicTrack: string;
   gift: {
@@ -32,11 +42,55 @@ export function InvitationLivePreview({
   quoteText,
   closingText,
   storyItems,
+  familyInfo,
+  extras,
   features,
   musicTrack,
   gift,
 }: InvitationLivePreviewProps) {
   const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
+  const themeSupport = getThemeFieldSupport(order?.template_slug);
+
+  const brideParents = [couple?.bride_father_name, couple?.bride_mother_name]
+    .filter((v): v is string => Boolean(v && v.trim()))
+    .join(" & ");
+  const groomParents = [couple?.groom_father_name, couple?.groom_mother_name]
+    .filter((v): v is string => Boolean(v && v.trim()))
+    .join(" & ");
+
+  const brideOrderText = familyInfo?.bride_child_order
+    ? buildChildOrderLabel(
+        familyInfo.bride_gender ?? "female",
+        familyInfo.bride_child_order,
+        familyInfo.bride_child_order_custom,
+      )
+    : familyInfo?.bride_child_order_text;
+
+  const groomOrderText = familyInfo?.groom_child_order
+    ? buildChildOrderLabel(
+        familyInfo.groom_gender ?? "male",
+        familyInfo.groom_child_order,
+        familyInfo.groom_child_order_custom,
+      )
+    : familyInfo?.groom_child_order_text;
+
+  const brideIg = themeSupport.supportsInstagram
+    ? normalizeInstagramHandle(familyInfo?.bride_instagram)
+    : undefined;
+  const groomIg = themeSupport.supportsInstagram
+    ? normalizeInstagramHandle(familyInfo?.groom_instagram)
+    : undefined;
+
+  const rsvpDeadline = extras?.rsvp_deadline?.trim() || undefined;
+  const hashtag = themeSupport.supportsHashtag
+    ? extras?.hashtag?.trim() || undefined
+    : undefined;
+  const introGreeting = themeSupport.supportsPusakaIntro
+    ? extras?.intro_greeting?.trim() || undefined
+    : undefined;
+  const introQuoteTranslation = themeSupport.supportsPusakaIntro
+    ? extras?.intro_quote_translation?.trim() || undefined
+    : undefined;
 
   const brideName =
     couple?.bride_nickname?.trim() ||
@@ -49,13 +103,9 @@ export function InvitationLivePreview({
 
   const selectedMusic = STUDIO_MUSIC_OPTIONS.find((m) => m.id === musicTrack);
 
-  const invitationsBaseUrl = (
-    import.meta.env.VITE_INVITATIONS_URL?.trim() ||
-    (import.meta.env.DEV ? "http://localhost:5174" : "")
-  ).replace(/\/+$/, "");
   const liveUrl =
     order?.order_status === "published" && order.invitation_slug
-      ? `${invitationsBaseUrl}/${order.template_slug}/${order.invitation_slug}`
+      ? buildPublicInvitationUrl(order.invitation_slug)
       : null;
 
   return (
@@ -126,6 +176,66 @@ export function InvitationLivePreview({
           </div>
 
           <div className="mt-4 space-y-4 text-xs leading-relaxed">
+            {(couple?.bride_full_name ||
+              couple?.groom_full_name ||
+              brideOrderText ||
+              groomOrderText ||
+              brideParents ||
+              groomParents ||
+              brideIg ||
+              groomIg) && (
+              <div className="border-b border-[#e9e0d5] pb-3">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#8e8175]">
+                  Mempelai &amp; Keluarga
+                </p>
+                <div className="mt-1.5 space-y-2 text-[11px] text-[#40362f]">
+                  {(couple?.bride_full_name ||
+                    brideOrderText ||
+                    brideParents ||
+                    brideIg) && (
+                    <div>
+                      {couple?.bride_full_name && (
+                        <p className="font-semibold text-[#28231f]">
+                          {couple.bride_full_name}
+                        </p>
+                      )}
+                      {brideOrderText && (
+                        <p className="text-[#5c5249]">{brideOrderText}</p>
+                      )}
+                      {brideParents && <p>{brideParents}</p>}
+                      {brideIg && <p className="text-[#8e8175]">{brideIg}</p>}
+                    </div>
+                  )}
+                  {(couple?.groom_full_name ||
+                    groomOrderText ||
+                    groomParents ||
+                    groomIg) && (
+                    <div>
+                      {couple?.groom_full_name && (
+                        <p className="font-semibold text-[#28231f]">
+                          {couple.groom_full_name}
+                        </p>
+                      )}
+                      {groomOrderText && (
+                        <p className="text-[#5c5249]">{groomOrderText}</p>
+                      )}
+                      {groomParents && <p>{groomParents}</p>}
+                      {groomIg && <p className="text-[#8e8175]">{groomIg}</p>}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {introGreeting && (
+              <div>
+                <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#8e8175]">
+                  Salam Pembuka (PUSAKA)
+                </p>
+                <p className="mt-1 text-[#28231f]">{introGreeting}</p>
+              </div>
+            )}
+
             <div>
               <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#8e8175]">
                 Pembuka
@@ -138,6 +248,11 @@ export function InvitationLivePreview({
             {quoteText.trim() && (
               <blockquote className="border-l-2 border-[#c8b28d] bg-[#f1ede5]/70 px-3 py-2 italic text-[#40362f]">
                 “{quoteText.trim()}”
+                {introQuoteTranslation && (
+                  <p className="mt-1 text-[11px] not-italic text-[#5c5249]">
+                    {introQuoteTranslation}
+                  </p>
+                )}
               </blockquote>
             )}
 
@@ -208,6 +323,23 @@ export function InvitationLivePreview({
                 {closingText.trim() || "Belum ada ucapan penutup."}
               </p>
             </div>
+
+            {(rsvpDeadline || hashtag) && (
+              <div className="space-y-1 border-t border-[#e9e0d5] pt-3 text-[11px] text-[#5c5249]">
+                {rsvpDeadline && (
+                  <p>
+                    <strong className="text-[#40362f]">Batas RSVP:</strong>{" "}
+                    {rsvpDeadline}
+                  </p>
+                )}
+                {hashtag && (
+                  <p>
+                    <strong className="text-[#40362f]">Hashtag:</strong>{" "}
+                    {hashtag.startsWith("#") ? hashtag : `#${hashtag}`}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

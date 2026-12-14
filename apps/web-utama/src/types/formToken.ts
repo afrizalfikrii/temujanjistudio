@@ -1,4 +1,9 @@
 import type {
+  FamilyInfoContent,
+  InvitationExtrasContent,
+  LoveStoryItem,
+} from "@temu-janji/shared";
+import type {
   CoupleRecord,
   EventRecord,
   EventType,
@@ -85,6 +90,9 @@ export interface CustomerFormSubmitPayload {
     quote_text: string | null;
     closing_text: string | null;
     gift?: GiftContentInput | null;
+    story_items?: LoveStoryItem[] | null;
+    family_info?: FamilyInfoContent | null;
+    extras?: InvitationExtrasContent | null;
   };
 }
 
