@@ -1,5 +1,15 @@
-import { FormEvent, useMemo, useState } from "react";
-import { ArrowIcon, copyToClipboard, getGuestNameFromUrl, useCountdown } from "@temu-janji/shared";
+import { FormEvent, useMemo, useRef, useState } from "react";
+import {
+  ArrowIcon,
+  GiftBoxIcon,
+  GiftProviderLogo,
+  buildInstagramProfileUrl,
+  copyToClipboard,
+  detectGiftPaymentKind,
+  getGuestNameFromUrl,
+  useCountdown,
+  useRevealOnScroll,
+} from "@temu-janji/shared";
 import type { AureliaDemoData } from "../../data/demos/aurelia";
 import {
   useInvitationSubmissions,
@@ -64,8 +74,17 @@ export default function AureliaTheme({
   onSubmitRsvp,
   onSubmitWish,
 }: { data: AureliaDemoData } & InvitationSubmitCallbacks) {
+  const themeRootRef = useRef<HTMLDivElement | null>(null);
+  const introSectionRef = useRef<HTMLElement | null>(null);
+
   const [opened, setOpened] = useState(false);
+
+  useRevealOnScroll({
+    containerRef: themeRootRef,
+    enabled: true,
+  });
   const [copied, setCopied] = useState(false);
+  const [copiedAddress, setCopiedAddress] = useState(false);
   const [rsvpSent, setRsvpSent] = useState(false);
   const [wishes, setWishes] = useState(data.initialWishes);
   const [wishName, setWishName] = useState("");
@@ -99,10 +118,10 @@ export default function AureliaTheme({
 
   const openInvitation = () => {
     setOpened(true);
-    window.setTimeout(
-      () => document.querySelector("#intro")?.scrollIntoView({ behavior: "smooth" }),
-      650,
-    );
+    window.setTimeout(() => {
+      introSectionRef.current?.focus({ preventScroll: true });
+      introSectionRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, 350);
   };
 
   const handleCopyAccount = async () => {
@@ -111,6 +130,16 @@ export default function AureliaTheme({
     if (ok) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
+    }
+  };
+
+  const handleCopyAddress = async () => {
+    const addr = data.gift.giftAddress?.trim();
+    if (!addr) return;
+    const ok = await copyToClipboard(addr);
+    if (ok) {
+      setCopiedAddress(true);
+      window.setTimeout(() => setCopiedAddress(false), 1800);
     }
   };
 
@@ -148,13 +177,15 @@ export default function AureliaTheme({
   };
 
   return (
-    <div className="theme-aurelia">
+    <div className="theme-aurelia" ref={themeRootRef}>
       <main className={opened ? "invitation is-open" : "invitation"}>
         <section className="hero" id="home">
           <img
             className="hero-image"
             src={data.heroImageUrl}
             alt={data.heroImageAlt}
+            fetchPriority="high"
+            decoding="async"
           />
           <div className="hero-wash" />
           <div className="hero-frame" aria-hidden="true">
@@ -207,19 +238,21 @@ export default function AureliaTheme({
           </div>
         </nav>
 
-        <section className="intro section-pad" id="intro">
-          <div className="section-index">{data.introIndex}</div>
-          <p className="eyebrow dark">{data.introEyebrow}</p>
-          <Ornament />
-          <blockquote>{data.quote}</blockquote>
-          <p className="intro-copy">{data.introMessage}</p>
-          <div className="monogram">
+        <section className="intro section-pad" id="intro" ref={introSectionRef} tabIndex={-1}>
+          <div className="section-index" data-reveal="">{data.introIndex}</div>
+          <p className="eyebrow dark" data-reveal="" data-reveal-delay="1">{data.introEyebrow}</p>
+          <div data-reveal="" data-reveal-delay="1">
+            <Ornament />
+          </div>
+          <blockquote data-reveal="" data-reveal-delay="2">{data.quote}</blockquote>
+          <p className="intro-copy" data-reveal="" data-reveal-delay="2">{data.introMessage}</p>
+          <div className="monogram" data-reveal="" data-reveal-delay="3">
             {data.monogramLeft} <span>&amp;</span> {data.monogramRight}
           </div>
         </section>
 
         <section className="couple section-pad" id="couple">
-          <div className="section-heading split-heading">
+          <div className="section-heading split-heading" data-reveal="">
             <div>
               <p className="eyebrow dark">{data.coupleEyebrow}</p>
               <h2>
@@ -231,9 +264,9 @@ export default function AureliaTheme({
             <p>{data.coupleSubtitle}</p>
           </div>
 
-          <article className="person bride">
+          <article className="person bride" data-reveal="" data-reveal-delay="1">
             <div className="person-image-wrap">
-              <img src={data.bride.photoUrl} alt={`Potret ${data.bride.shortName}`} />
+              <img src={data.bride.photoUrl} alt={`Potret ${data.bride.shortName}`} loading="lazy" decoding="async" />
               <span>01</span>
             </div>
             <div className="person-copy">
@@ -246,17 +279,24 @@ export default function AureliaTheme({
               <div className="fine-line" />
               <p>{data.bride.childOrder}</p>
               <strong>{formatParentsLines(data.bride.parents)}</strong>
-              {data.bride.instagram && (
-                <a href="https://instagram.com" target="_blank" rel="noreferrer">
-                  {data.bride.instagram}
-                </a>
-              )}
+              {(() => {
+                const brideIgUrl = buildInstagramProfileUrl(data.bride.instagram);
+                return brideIgUrl ? (
+                  <a
+                    href={brideIgUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {data.bride.instagram}
+                  </a>
+                ) : null;
+              })()}
             </div>
           </article>
 
-          <article className="person groom">
+          <article className="person groom" data-reveal="" data-reveal-delay="2">
             <div className="person-image-wrap">
-              <img src={data.groom.photoUrl} alt={`Potret ${data.groom.shortName}`} />
+              <img src={data.groom.photoUrl} alt={`Potret ${data.groom.shortName}`} loading="lazy" decoding="async" />
               <span>02</span>
             </div>
             <div className="person-copy">
@@ -269,18 +309,25 @@ export default function AureliaTheme({
               <div className="fine-line" />
               <p>{data.groom.childOrder}</p>
               <strong>{formatParentsLines(data.groom.parents)}</strong>
-              {data.groom.instagram && (
-                <a href="https://instagram.com" target="_blank" rel="noreferrer">
-                  {data.groom.instagram}
-                </a>
-              )}
+              {(() => {
+                const groomIgUrl = buildInstagramProfileUrl(data.groom.instagram);
+                return groomIgUrl ? (
+                  <a
+                    href={groomIgUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {data.groom.instagram}
+                  </a>
+                ) : null;
+              })()}
             </div>
           </article>
         </section>
 
         <section className="story section-pad" id="story">
           <FloralStem className="story-floral" />
-          <div className="section-heading centered">
+          <div className="section-heading centered" data-reveal="">
             <p className="eyebrow dark">{data.storyEyebrow}</p>
             <h2>
               {data.storyTitleLead}
@@ -290,7 +337,12 @@ export default function AureliaTheme({
           </div>
           <div className="timeline">
             {data.story.map((item, index) => (
-              <article className="timeline-item" key={item.year}>
+              <article
+                className="timeline-item"
+                key={`${item.year}-${index}`}
+                data-reveal=""
+                data-reveal-delay={String(Math.min(index + 1, 5))}
+              >
                 <div className="timeline-year">{item.year}</div>
                 <div className="timeline-dot">
                   <span>{index + 1}</span>
@@ -305,7 +357,7 @@ export default function AureliaTheme({
         </section>
 
         <section className="details section-pad" id="details">
-          <div className="details-intro">
+          <div className="details-intro" data-reveal="">
             <p className="eyebrow">{data.detailsEyebrow}</p>
             <h2>
               {data.detailsTitleLead}
@@ -316,7 +368,12 @@ export default function AureliaTheme({
           </div>
           <div className="events">
             {data.events.map((eventItem, index) => (
-              <article className="event" key={eventItem.title}>
+              <article
+                className="event"
+                key={eventItem.title}
+                data-reveal=""
+                data-reveal-delay={String(Math.min(index + 1, 5))}
+              >
                 <div className="event-number">0{index + 1}</div>
                 <div>
                   <p className="event-label">{eventItem.label}</p>
@@ -355,9 +412,9 @@ export default function AureliaTheme({
 
         {showCountdown && (
         <section className="countdown-section section-pad">
-          <p className="eyebrow dark">{data.countdownEyebrow}</p>
-          <h2>{data.countdownTitle}</h2>
-          <div className="countdown" aria-label="Hitung mundur hari pernikahan">
+          <p className="eyebrow dark" data-reveal="">{data.countdownEyebrow}</p>
+          <h2 data-reveal="" data-reveal-delay="1">{data.countdownTitle}</h2>
+          <div className="countdown" aria-label="Hitung mundur hari pernikahan" data-reveal="" data-reveal-delay="2">
             {countdownItems.map(([label, value]) => (
               <div key={label}>
                 <strong>{String(value).padStart(2, "0")}</strong>
@@ -370,7 +427,7 @@ export default function AureliaTheme({
         )}
 
         <section className="gallery section-pad" id="gallery">
-          <div className="section-heading gallery-heading">
+          <div className="section-heading gallery-heading" data-reveal="">
             <div>
               <p className="eyebrow dark">{data.galleryEyebrow}</p>
               <h2>
@@ -383,26 +440,26 @@ export default function AureliaTheme({
           </div>
           <div className="gallery-grid">
             {data.gallery[0] && (
-              <figure className="gallery-featured">
-                <img src={data.gallery[0].src} alt={data.gallery[0].alt} />
+              <figure className="gallery-featured" data-reveal="" data-reveal-delay="1">
+                <img src={data.gallery[0].src} alt={data.gallery[0].alt} loading="lazy" decoding="async" />
                 {data.gallery[0].caption && (
                   <figcaption>{data.gallery[0].caption}</figcaption>
                 )}
               </figure>
             )}
             {data.gallery[1] && (
-              <figure className="gallery-tall">
-                <img src={data.gallery[1].src} alt={data.gallery[1].alt} />
+              <figure className="gallery-tall" data-reveal="" data-reveal-delay="2">
+                <img src={data.gallery[1].src} alt={data.gallery[1].alt} loading="lazy" decoding="async" />
               </figure>
             )}
             {data.gallery[2] && (
-              <figure className="gallery-small">
-                <img src={data.gallery[2].src} alt={data.gallery[2].alt} />
+              <figure className="gallery-small" data-reveal="" data-reveal-delay="3">
+                <img src={data.gallery[2].src} alt={data.gallery[2].alt} loading="lazy" decoding="async" />
               </figure>
             )}
             {data.gallery[3] && (
-              <figure className="gallery-wide">
-                <img src={data.gallery[3].src} alt={data.gallery[3].alt} />
+              <figure className="gallery-wide" data-reveal="" data-reveal-delay="4">
+                <img src={data.gallery[3].src} alt={data.gallery[3].alt} loading="lazy" decoding="async" />
               </figure>
             )}
           </div>
@@ -410,33 +467,75 @@ export default function AureliaTheme({
 
         {showGift && (
         <section className="gift section-pad" id="gift">
-          <div className="gift-copy">
+          <div className="gift-copy" data-reveal="">
             <p className="eyebrow dark">{data.giftEyebrow}</p>
             <h2>{data.giftTitle}</h2>
             <p>{data.giftDescription}</p>
           </div>
-          <div className="bank-details">
-            <div className="bank-mark">{data.gift.bankName}</div>
-            <p>Nomor Rekening</p>
-            <strong>{data.gift.accountNumber}</strong>
-            <span>{data.gift.accountHolder}</span>
-            <button type="button" onClick={handleCopyAccount} className={copied ? "copied" : ""}>
-              <CopyIcon /> {copied ? "Nomor tersalin" : "Salin nomor rekening"}
-            </button>
-            {(data.gift.giftAddress || data.gift.giftMapsUrl) && (
-              <div style={{ marginTop: "1.25rem", paddingTop: "1rem", borderTop: "1px solid rgba(64, 54, 47, 0.16)" }}>
-                <p>Alamat Kirim Kado</p>
-                {data.gift.giftAddress && <span>{data.gift.giftAddress}</span>}
-                {data.gift.giftMapsUrl && (
-                  <a
-                    href={data.gift.giftMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ display: "inline-block", marginTop: "0.5rem", textDecoration: "underline", color: "inherit" }}
+          <div style={{ display: "grid", gap: "1.25rem" }} data-reveal="" data-reveal-delay="1">
+            {Boolean(
+              (data.gift.bankName?.trim() && data.gift.bankName.trim() !== "-") ||
+                (data.gift.accountNumber?.trim() && data.gift.accountNumber.trim() !== "-"),
+            ) && (() => {
+              const paymentKind = detectGiftPaymentKind(data.gift.bankName);
+              const isEwallet = paymentKind === "ewallet";
+              return (
+                <div className="bank-details">
+                  <div
+                    className="bank-mark"
+                    style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}
                   >
-                    Buka Google Maps
-                  </a>
+                    {isEwallet ? <GiftProviderLogo providerName={data.gift.bankName} /> : <GiftProviderLogo providerName={data.gift.bankName} />}
+                    <span>{data.gift.bankName}</span>
+                  </div>
+                  <p>{isEwallet ? "Nomor E-Wallet" : "Nomor Rekening · Transfer Bank"}</p>
+                  <strong>{data.gift.accountNumber}</strong>
+                  <span>{data.gift.accountHolder}</span>
+                  <button type="button" onClick={handleCopyAccount} className={copied ? "copied" : ""}>
+                    <CopyIcon /> {copied ? "Nomor tersalin" : isEwallet ? "Salin nomor e-wallet" : "Salin nomor rekening"}
+                  </button>
+                </div>
+              );
+            })()}
+
+            {(data.gift.giftAddress?.trim() || data.gift.giftMapsUrl?.trim()) && (
+              <div className="bank-details">
+                <div
+                  className="bank-mark"
+                  style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}
+                >
+                  <GiftBoxIcon />
+                  <span>Kirim Kado Fisik</span>
+                </div>
+                {data.gift.accountHolder?.trim() && data.gift.accountHolder.trim() !== "-" && (
+                  <p>Penerima: {data.gift.accountHolder}</p>
                 )}
+                {data.gift.giftAddress?.trim() && (
+                  <span style={{ display: "block", marginTop: "0.35rem", lineHeight: 1.6 }}>
+                    {data.gift.giftAddress}
+                  </span>
+                )}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "0.9rem" }}>
+                  {data.gift.giftAddress?.trim() && (
+                    <button
+                      type="button"
+                      onClick={handleCopyAddress}
+                      className={copiedAddress ? "copied" : ""}
+                    >
+                      <CopyIcon /> {copiedAddress ? "Alamat tersalin" : "Salin alamat"}
+                    </button>
+                  )}
+                  {data.gift.giftMapsUrl?.trim() && (
+                    <a
+                      href={data.gift.giftMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: "inline-flex", alignItems: "center", textDecoration: "underline", color: "inherit" }}
+                    >
+                      Buka Google Maps
+                    </a>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -445,7 +544,7 @@ export default function AureliaTheme({
 
         {showRsvp && (
         <section className="rsvp section-pad" id="rsvp">
-          <div className="rsvp-panel">
+          <div className="rsvp-panel" data-reveal="">
             <div className="rsvp-heading">
               <p className="eyebrow">{data.rsvpEyebrow}</p>
               <h2>
@@ -509,7 +608,7 @@ export default function AureliaTheme({
 
         {showWishes && (
         <section className="wishes section-pad" id="wishes">
-          <div className="section-heading wishes-heading">
+          <div className="section-heading wishes-heading" data-reveal="">
             <div>
               <p className="eyebrow dark">{data.wishesEyebrow}</p>
               <h2>
@@ -571,10 +670,10 @@ export default function AureliaTheme({
         )}
 
         <section className="closing">
-          <img src={data.closingImageUrl ?? data.heroImageUrl} alt={`${data.groom.shortName} dan ${data.bride.shortName}`} />
+          <img src={data.closingImageUrl ?? data.heroImageUrl} alt={`${data.groom.shortName} dan ${data.bride.shortName}`} loading="lazy" decoding="async" />
           <div className="closing-overlay" />
           <FloralStem className="closing-floral" />
-          <div className="closing-content">
+          <div className="closing-content" data-reveal="">
             <p className="eyebrow">{data.closingEyebrow}</p>
             <h2>{data.closingTitle}</h2>
             <p>{data.closingMessage}</p>

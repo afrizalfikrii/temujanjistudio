@@ -106,24 +106,33 @@
   }
 
   .opening {
+    background-color: #1c221d;
     color: white;
     height: 100dvh;
     inset: 0;
+    overflow: hidden;
     position: fixed;
     transition:
-      opacity 0.8s ease,
-      visibility 0.8s;
+      opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0.65s;
     z-index: 100;
   }
   .opening--hidden {
     opacity: 0;
     pointer-events: none;
+    transform: scale(1.025);
     visibility: hidden;
   }
   .opening > img {
     height: 100%;
     object-fit: cover;
+    transform: scale(1.02);
+    transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
     width: 100%;
+  }
+  .opening--hidden > img {
+    transform: scale(1.06);
   }
   .opening-shade {
     background: linear-gradient(
@@ -136,6 +145,7 @@
     position: absolute;
   }
   .opening-top {
+    animation: mcFadeIn 650ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
     font:
       italic 15px "Cormorant Garamond",
       serif;
@@ -147,6 +157,7 @@
     white-space: nowrap;
   }
   .opening-center {
+    animation: mcCenterReveal 780ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
     left: 50%;
     position: absolute;
     text-align: center;
@@ -169,18 +180,56 @@
     font-size: 10px;
     letter-spacing: 0.35em;
   }
+  .opening-guest {
+    animation: mcFadeUpCentered 700ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
+    bottom: 104px;
+    left: 50%;
+    position: absolute;
+    text-align: center;
+    transform: translateX(-50%);
+    width: min(90%, 420px);
+  }
+  .opening-guest-label {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    opacity: 0.82;
+    text-transform: uppercase;
+  }
+  .opening-guest-name {
+    font-size: 1.2rem;
+    font-weight: 500;
+    margin-top: 0.3rem;
+  }
   .open-button {
     align-items: center;
+    animation: mcFadeUpCentered 700ms cubic-bezier(0.22, 1, 0.36, 1) 380ms both;
+    border: 1px solid rgba(255, 255, 255, 0.32);
     bottom: 42px;
     display: flex;
     font-size: 10px;
-    gap: 45px;
+    gap: 28px;
     left: 50%;
     letter-spacing: 0.2em;
+    min-height: 44px;
+    padding: 12px 24px;
     position: absolute;
     text-transform: uppercase;
     transform: translateX(-50%);
+    transition:
+      background-color 260ms ease,
+      border-color 260ms ease,
+      transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
     white-space: nowrap;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .open-button:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.65);
+      transform: translateX(-50%) translateY(-2px);
+    }
+  }
+  .open-button:active {
+    transform: translateX(-50%) scale(0.98);
   }
 
   .floating-nav {
@@ -264,15 +313,23 @@
   }
 
   .hero {
+    background-color: #1c221d;
     color: white;
     height: 100svh;
     min-height: 680px;
+    outline: none;
+    overflow: hidden;
     position: relative;
   }
   .hero > img {
     height: 100%;
     object-fit: cover;
+    transform: scale(1.05);
+    transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
     width: 100%;
+  }
+  .hero.is-opened > img {
+    transform: scale(1);
   }
   .hero-wash {
     background:
@@ -285,6 +342,58 @@
     bottom: 12vh;
     left: 7vw;
     position: absolute;
+  }
+  .hero-copy .eyebrow,
+  .hero-copy h1,
+  .hero-meta,
+  .hero-guest,
+  .scroll-cue {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity 720ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .hero.is-opened .hero-copy .eyebrow {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 140ms;
+  }
+  .hero.is-opened .hero-copy h1 {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 260ms;
+  }
+  .hero.is-opened .hero-meta {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 400ms;
+  }
+  .hero.is-opened .hero-guest {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 500ms;
+  }
+  .hero.is-opened .scroll-cue {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 620ms;
+  }
+  .hero-guest {
+    border-left: 2px solid rgba(255, 255, 255, 0.65);
+    margin-top: 1.25rem;
+    padding-left: 0.85rem;
+  }
+  .hero-guest-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    opacity: 0.85;
+    text-transform: uppercase;
+  }
+  .hero-guest-name {
+    font-size: 1.1rem;
+    font-weight: 500;
+    margin-top: 0.2rem;
   }
   .hero-copy h1 {
     font-size: clamp(84px, 13vw, 190px);
@@ -325,6 +434,7 @@
     writing-mode: vertical-rl;
   }
   .scroll-cue span {
+    animation: mcScrollCuePulse 2.4s ease-in-out infinite;
     background: white;
     height: 45px;
     opacity: 0.6;
@@ -596,13 +706,15 @@
     height: 100%;
     object-fit: cover;
     transition:
-      filter 0.5s,
-      transform 0.7s;
+      filter 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
     width: 100%;
   }
-  .gallery-grid figure:hover img {
-    filter: saturate(1);
-    transform: scale(1.025);
+  @media (hover: hover) and (pointer: fine) {
+    .gallery-grid figure:hover img {
+      filter: saturate(1);
+      transform: scale(1.025);
+    }
   }
   .gallery-grid figcaption {
     bottom: 15px;
@@ -827,9 +939,11 @@
   }
 
   .closing {
+    background-color: #1f2720;
     color: white;
     height: 100svh;
     min-height: 720px;
+    overflow: hidden;
     position: relative;
   }
   .closing > img {
@@ -1215,5 +1329,138 @@
 @keyframes sound {
   to {
     height: 18px;
+  }
+}
+
+@keyframes mcFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mcCenterReveal {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 14px));
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+
+@keyframes mcFadeUpCentered {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@keyframes mcScrollCuePulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scaleY(0.88);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes mcWishEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.theme-modern-classic .bank-detail button,
+.theme-modern-classic .submit-button {
+  min-height: 44px;
+  transition:
+    background-color 240ms ease,
+    border-color 240ms ease,
+    color 240ms ease,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .theme-modern-classic .bank-detail button:hover,
+  .theme-modern-classic .submit-button:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.theme-modern-classic .bank-detail button:active,
+.theme-modern-classic .submit-button:active {
+  transform: scale(0.985);
+}
+
+.theme-modern-classic .thank-you {
+  animation: mcWishEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.theme-modern-classic .wish-list article {
+  animation: mcWishEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.theme-modern-classic .closing-copy-inner > .leaf-mark {
+  margin: 0 auto 35px;
+}
+
+.theme-modern-classic .closing-copy-inner > p {
+  font:
+    italic 18px/1.6 "Cormorant Garamond",
+    serif;
+  margin: auto;
+  max-width: 450px;
+}
+
+.theme-modern-classic .closing-copy-inner > span {
+  font-size: 9px;
+  letter-spacing: 0.35em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening,
+  .opening > img,
+  .opening-top,
+  .opening-center,
+  .opening-guest,
+  .open-button,
+  .hero > img,
+  .hero-copy .eyebrow,
+  .hero-copy h1,
+  .hero-meta,
+  .hero-guest,
+  .scroll-cue,
+  .scroll-cue span,
+  .theme-modern-classic .thank-you,
+  .theme-modern-classic .wish-list article {
+    animation: none !important;
+    transition: none !important;
+  }
+  .hero-copy .eyebrow,
+  .hero-copy h1,
+  .hero-meta,
+  .hero-guest,
+  .scroll-cue {
+    opacity: 1;
+    transform: none;
+  }
+  .hero > img {
+    transform: none;
   }
 }

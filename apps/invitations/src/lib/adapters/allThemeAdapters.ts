@@ -149,6 +149,9 @@ export function adaptSekarInvitation(
     storyFeaturedImageUrl:
       formatted.secondaryPhotoUrl ?? sekarDemo.storyFeaturedImageUrl,
     storyFeaturedImageAlt: `Kisah ${formatted.brideShort} dan ${formatted.groomShort}`,
+    introGreeting: formatted.introGreeting ?? sekarDemo.introGreeting,
+    introQuoteTranslation:
+      formatted.introQuoteTranslation ?? sekarDemo.introQuoteTranslation,
     countdownDateLabel: `${formatted.fullMonthDateLabel} · ${formatted.city}`,
     galleryQuote: `“${formatted.quoteText}”`,
     closingImageUrl: formatted.thirdPhotoUrl ?? sekarDemo.heroImageUrl,

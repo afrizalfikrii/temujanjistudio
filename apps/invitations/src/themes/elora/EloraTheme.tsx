@@ -1,5 +1,14 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowIcon, copyToClipboard, getGuestNameFromUrl, useCountdown } from "@temu-janji/shared";
+import {
+  ArrowIcon,
+  GiftBoxIcon,
+  GiftProviderLogo,
+  copyToClipboard,
+  detectGiftPaymentKind,
+  getGuestNameFromUrl,
+  useCountdown,
+  useRevealOnScroll,
+} from "@temu-janji/shared";
 import type { EloraDemoData } from "../../data/demos/elora";
 import {
   useInvitationSubmissions,
@@ -77,7 +86,15 @@ export default function EloraTheme({
   onSubmitRsvp,
   onSubmitWish,
 }: { data: EloraDemoData } & InvitationSubmitCallbacks) {
+  const themeRootRef = useRef<HTMLDivElement | null>(null);
+  const introSectionRef = useRef<HTMLElement | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedAddress, setCopiedAddress] = useState(false);
+
+  useRevealOnScroll({
+    containerRef: themeRootRef,
+    enabled: true,
+  });
   const [rsvpSent, setRsvpSent] = useState(false);
   const [wishName, setWishName] = useState("");
   const [wishMessage, setWishMessage] = useState("");
@@ -127,6 +144,16 @@ export default function EloraTheme({
     }
   };
 
+  const handleCopyAddress = async () => {
+    const addr = data.gift.giftAddress?.trim();
+    if (!addr) return;
+    const ok = await copyToClipboard(addr);
+    if (ok) {
+      setCopiedAddress(true);
+      window.setTimeout(() => setCopiedAddress(false), 1800);
+    }
+  };
+
   const submitRsvp = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formEl = event.currentTarget;
@@ -169,7 +196,7 @@ export default function EloraTheme({
   };
 
   return (
-    <div className="theme-elora">
+    <div className="theme-elora" ref={themeRootRef}>
       <main>
         <section className="hero" id="home">
           <div className="hero-copy">
@@ -193,13 +220,21 @@ export default function EloraTheme({
                   </p>
                 </div>
               )}
-              <a className="text-button" href="#intro">
+              <a
+                className="text-button"
+                href="#intro"
+                onClick={(e) => {
+                  e.preventDefault();
+                  introSectionRef.current?.focus({ preventScroll: true });
+                  introSectionRef.current?.scrollIntoView({ behavior: "smooth" });
+                }}
+              >
                 Buka Undangan <ArrowIcon />
               </a>
             </div>
           </div>
           <div className="hero-image-wrap">
-            <img src={data.heroImageUrl} alt={data.heroImageAlt} />
+            <img src={data.heroImageUrl} alt={data.heroImageAlt} fetchPriority="high" decoding="async" />
             <div className="hero-date" aria-hidden="true">
               {data.heroDateParts.map((part) => (
                 <span key={part}>{part}</span>
@@ -210,9 +245,9 @@ export default function EloraTheme({
           <span className="vertical-note">{data.verticalNote}</span>
         </section>
 
-        <section className="intro section-pad" id="intro">
+        <section className="intro section-pad" id="intro" ref={introSectionRef} tabIndex={-1}>
           <LeafSprig className="intro-sprig" />
-          <div className="intro-inner">
+          <div className="intro-inner" data-reveal="">
             <span className="eyebrow">{data.introEyebrow}</span>
             <p className="quote">{data.quote}</p>
             <div className="fine-rule" />
@@ -226,9 +261,9 @@ export default function EloraTheme({
             <br /> {data.coupleTitleLine2}
           </SectionTitle>
           <div className="couple-layout">
-            <article className="person person-bride">
+            <article className="person person-bride" data-reveal="">
               <div className="person-image">
-                <img src={data.bride.photoUrl} alt={`Potret ${data.bride.shortName}`} />
+                <img src={data.bride.photoUrl} alt={`Potret ${data.bride.shortName}`} loading="lazy" decoding="async" />
                 <span>01</span>
               </div>
               <div className="person-copy">
@@ -244,9 +279,9 @@ export default function EloraTheme({
             <div className="couple-ampersand" aria-hidden="true">
               &amp;
             </div>
-            <article className="person person-groom">
+            <article className="person person-groom" data-reveal="" data-reveal-delay="1">
               <div className="person-image">
-                <img src={data.groom.photoUrl} alt={`Potret ${data.groom.shortName}`} />
+                <img src={data.groom.photoUrl} alt={`Potret ${data.groom.shortName}`} loading="lazy" decoding="async" />
                 <span>02</span>
               </div>
               <div className="person-copy">
@@ -268,10 +303,12 @@ export default function EloraTheme({
             <br /> {data.storyTitleLine2}
           </SectionTitle>
           <div className="timeline">
-            {data.story.map((item) => (
+            {data.story.map((item, idx) => (
               <article
                 className={item.photoUrl ? "story-item with-photo" : "story-item"}
-                key={item.year}
+                key={`${item.year}-${idx}`}
+                data-reveal=""
+                data-reveal-delay={String(Math.min(idx + 1, 5))}
               >
                 <div className="story-year">{item.year}</div>
                 <div className="story-dot" />
@@ -281,7 +318,12 @@ export default function EloraTheme({
                   <p>{item.description}</p>
                 </div>
                 {item.photoUrl && (
-                  <img src={item.photoUrl} alt="Tangan pasangan dengan cincin" />
+                  <img
+                    src={item.photoUrl}
+                    alt="Tangan pasangan dengan cincin"
+                    loading="lazy"
+                    decoding="async"
+                  />
                 )}
               </article>
             ))}
@@ -289,14 +331,19 @@ export default function EloraTheme({
         </section>
 
         <section className="details section-pad" id="details">
-          <div className="details-intro">
+          <div className="details-intro" data-reveal="">
             <SectionTitle eyebrow={data.detailsEyebrow}>{data.detailsTitle}</SectionTitle>
             <p>{data.detailsIntro}</p>
             <LeafSprig className="details-sprig" flip />
           </div>
           <div className="event-list">
             {data.events.map((eventItem, index) => (
-              <article className="event" key={eventItem.label}>
+              <article
+                className="event"
+                key={eventItem.label}
+                data-reveal=""
+                data-reveal-delay={String(Math.min(index + 1, 5))}
+              >
                 <div className="event-number">0{index + 1}</div>
                 <div>
                   <span className="eyebrow">{eventItem.label}</span>
@@ -323,9 +370,9 @@ export default function EloraTheme({
         {showCountdown && (
         <section className="countdown-section">
           <div className="countdown-image">
-            <img src={data.countdownImageUrl} alt={data.countdownImageAlt} />
+            <img src={data.countdownImageUrl} alt={data.countdownImageAlt} loading="lazy" decoding="async" />
           </div>
-          <div className="countdown-copy">
+          <div className="countdown-copy" data-reveal="">
             <span className="eyebrow">{data.countdownEyebrow}</span>
             <h2>{data.countdownTitle}</h2>
             <div className="countdown" aria-label="Hitung mundur hari pernikahan">
@@ -350,26 +397,26 @@ export default function EloraTheme({
           </SectionTitle>
           <div className="gallery-grid">
             {data.gallery[0] && (
-              <figure className="gallery-main">
-                <img src={data.gallery[0].src} alt={data.gallery[0].alt} />
+              <figure className="gallery-main" data-reveal="" data-reveal-delay="1">
+                <img src={data.gallery[0].src} alt={data.gallery[0].alt} loading="lazy" decoding="async" />
                 {data.gallery[0].caption && (
                   <figcaption>{data.gallery[0].caption}</figcaption>
                 )}
               </figure>
             )}
             {data.gallery[1] && (
-              <figure className="gallery-wide">
-                <img src={data.gallery[1].src} alt={data.gallery[1].alt} />
+              <figure className="gallery-wide" data-reveal="" data-reveal-delay="2">
+                <img src={data.gallery[1].src} alt={data.gallery[1].alt} loading="lazy" decoding="async" />
               </figure>
             )}
             {data.gallery[2] && (
-              <figure className="gallery-small">
-                <img src={data.gallery[2].src} alt={data.gallery[2].alt} />
+              <figure className="gallery-small" data-reveal="" data-reveal-delay="3">
+                <img src={data.gallery[2].src} alt={data.gallery[2].alt} loading="lazy" decoding="async" />
               </figure>
             )}
             {data.gallery[3] && (
-              <figure className="gallery-tall">
-                <img src={data.gallery[3].src} alt={data.gallery[3].alt} />
+              <figure className="gallery-tall" data-reveal="" data-reveal-delay="4">
+                <img src={data.gallery[3].src} alt={data.gallery[3].alt} loading="lazy" decoding="async" />
               </figure>
             )}
           </div>
@@ -377,44 +424,77 @@ export default function EloraTheme({
 
         {showGift && (
         <section className="gift section-pad">
-          <div className="gift-copy">
+          <div className="gift-copy" data-reveal="">
             <span className="eyebrow">{data.giftEyebrow}</span>
             <h2>{data.giftTitle}</h2>
             <p>{data.giftDescription}</p>
           </div>
-          <div className="bank-card">
-            <div className="bank-top">
-              <span>{data.gift.bankName}</span>
-              <span>{data.bankCardType}</span>
-            </div>
-            <div className="account-number">{data.gift.accountNumber}</div>
-            <div className="bank-bottom">
-              <div>
-                <small>ATAS NAMA</small>
-                <strong>{data.gift.accountHolder}</strong>
-              </div>
-              <button type="button" onClick={handleCopyAccount}>
-                <CopyIcon /> {copied ? "Tersalin" : "Salin Nomor"}
-              </button>
-            </div>
-            {(data.gift.giftAddress || data.gift.giftMapsUrl) && (
-              <div style={{ marginTop: "1.25rem", paddingTop: "1rem", borderTop: "1px solid rgba(255, 255, 255, 0.18)" }}>
-                <small style={{ display: "block", letterSpacing: "0.14em", opacity: 0.75 }}>
-                  ALAMAT KIRIM KADO
-                </small>
-                {data.gift.giftAddress && (
-                  <p style={{ marginTop: "0.35rem", fontSize: "0.9rem" }}>{data.gift.giftAddress}</p>
+          <div style={{ display: "grid", gap: "1.25rem" }} data-reveal="" data-reveal-delay="1">
+            {Boolean(
+              (data.gift.bankName?.trim() && data.gift.bankName.trim() !== "-") ||
+                (data.gift.accountNumber?.trim() && data.gift.accountNumber.trim() !== "-"),
+            ) && (() => {
+              const paymentKind = detectGiftPaymentKind(data.gift.bankName);
+              const isEwallet = paymentKind === "ewallet";
+              return (
+                <div className="bank-card">
+                  <div className="bank-top">
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}>
+                      <GiftProviderLogo providerName={data.gift.bankName} />
+                      <span>{data.gift.bankName}</span>
+                    </span>
+                    <span>{isEwallet ? "E-WALLET" : data.bankCardType}</span>
+                  </div>
+                  <div className="account-number">{data.gift.accountNumber}</div>
+                  <div className="bank-bottom">
+                    <div>
+                      <small>ATAS NAMA</small>
+                      <strong>{data.gift.accountHolder}</strong>
+                    </div>
+                    <button type="button" onClick={handleCopyAccount}>
+                      <CopyIcon /> {copied ? "Tersalin" : isEwallet ? "Salin Nomor" : "Salin Rekening"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {(data.gift.giftAddress?.trim() || data.gift.giftMapsUrl?.trim()) && (
+              <div className="bank-card">
+                <div className="bank-top">
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}>
+                    <GiftBoxIcon />
+                    <span>Kirim Kado Fisik</span>
+                  </span>
+                  <span>ALAMAT</span>
+                </div>
+                {data.gift.accountHolder?.trim() && data.gift.accountHolder.trim() !== "-" && (
+                  <p style={{ marginTop: "0.75rem", fontSize: "0.9rem", opacity: 0.9 }}>
+                    Penerima: <strong>{data.gift.accountHolder}</strong>
+                  </p>
                 )}
-                {data.gift.giftMapsUrl && (
-                  <a
-                    href={data.gift.giftMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ display: "inline-block", marginTop: "0.5rem", textDecoration: "underline", color: "inherit", fontSize: "0.85rem" }}
-                  >
-                    Buka Google Maps
-                  </a>
+                {data.gift.giftAddress?.trim() && (
+                  <p style={{ marginTop: "0.4rem", fontSize: "0.92rem", lineHeight: 1.6 }}>
+                    {data.gift.giftAddress}
+                  </p>
                 )}
+                <div className="bank-bottom" style={{ marginTop: "1rem", flexWrap: "wrap", gap: "0.75rem" }}>
+                  {data.gift.giftAddress?.trim() && (
+                    <button type="button" onClick={handleCopyAddress}>
+                      <CopyIcon /> {copiedAddress ? "Alamat Tersalin" : "Salin Alamat"}
+                    </button>
+                  )}
+                  {data.gift.giftMapsUrl?.trim() && (
+                    <a
+                      href={data.gift.giftMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: "inline-block", textDecoration: "underline", color: "inherit", fontSize: "0.85rem" }}
+                    >
+                      Buka Google Maps
+                    </a>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -423,14 +503,14 @@ export default function EloraTheme({
 
         {showRsvp && (
         <section className="rsvp section-pad" id="rsvp">
-          <div className="rsvp-heading">
+          <div className="rsvp-heading" data-reveal="">
             <span className="eyebrow">{data.rsvpEyebrow}</span>
             <h2>{data.rsvpTitle}</h2>
             {data.rsvpDeadline && (
               <p>Mohon konfirmasi kehadiran Anda paling lambat {data.rsvpDeadline}.</p>
             )}
           </div>
-          <form className="rsvp-form" onSubmit={submitRsvp}>
+          <form className="rsvp-form" data-reveal="" data-reveal-delay="1" onSubmit={submitRsvp}>
             <label>
               <span>Nama lengkap</span>
               <input required name="name" placeholder="Tuliskan nama Anda" />
@@ -536,9 +616,9 @@ export default function EloraTheme({
         )}
 
         <section className="closing">
-          <img src={data.closingImageUrl} alt={data.closingImageAlt} />
+          <img src={data.closingImageUrl} alt={data.closingImageAlt} loading="lazy" decoding="async" />
           <div className="closing-overlay" />
-          <div className="closing-copy">
+          <div className="closing-copy" data-reveal="">
             <span className="eyebrow">{data.closingEyebrow}</span>
             <p>{data.closingMessage}</p>
             <h2>

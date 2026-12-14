@@ -14,13 +14,18 @@ export function PricingSection() {
         </p>
       </div>
       <div className="pricing-grid">
-        {PRICING_PLANS.map((plan) => {
+        {PRICING_PLANS.map((plan, index) => {
           const packageLink = createWhatsAppLink(
             `Halo ${STUDIO_INFO.displayName}, saya ingin menanyakan detail paket ${plan.name} (${plan.subtitle}).`,
           );
 
           return (
-            <article className={`price-card ${plan.featured ? "featured" : ""}`} key={plan.name}>
+            <article
+              className={`price-card ${plan.featured ? "featured" : ""}`}
+              key={plan.name}
+              data-reveal=""
+              style={{ transitionDelay: `${index * 80}ms` }}
+            >
               {plan.featured && <span className="popular">Most Loved</span>}
               <p className="eyebrow">{plan.subtitle}</p>
               <h3>{plan.name}</h3>

@@ -143,14 +143,16 @@
     border-color: rgba(255, 250, 248, 0.65);
   }
 
-  .outline-button:hover {
-    background: var(--brown);
-    color: var(--ivory);
-  }
+  @media (hover: hover) and (pointer: fine) {
+    .outline-button:hover {
+      background: var(--brown);
+      color: var(--ivory);
+    }
 
-  .light:hover {
-    background: #fffaf8;
-    color: var(--brown);
+    .light:hover {
+      background: #fffaf8;
+      color: var(--brown);
+    }
   }
 
   .scroll-cue {
@@ -934,8 +936,10 @@
   }
 
   .closing {
+    background-color: #2a2220;
     height: 100svh;
     min-height: 700px;
+    overflow: hidden;
     position: relative;
     display: grid;
     place-items: center;
@@ -1369,5 +1373,66 @@
       left: 22px;
       right: 22px;
     }
+  }
+}
+
+/* TENDRE — Soft Korean Romance Motion */
+@keyframes roselleSoftFade {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes roselleHeroZoom {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.theme-roselle .intro {
+  outline: none;
+}
+
+.theme-roselle .hero {
+  background-color: #2a2220;
+  overflow: hidden;
+}
+
+.theme-roselle .hero > img {
+  animation: roselleHeroZoom 1400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.theme-roselle .hero-mark {
+  animation: roselleSoftFade 700ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.theme-roselle .hero-copy {
+  animation: roselleSoftFade 820ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
+}
+
+.theme-roselle .scroll-cue {
+  animation: roselleSoftFade 700ms cubic-bezier(0.22, 1, 0.36, 1) 420ms both;
+}
+
+.theme-roselle .wish-list article {
+  animation: roselleSoftFade 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-roselle .hero > img,
+  .theme-roselle .hero-mark,
+  .theme-roselle .hero-copy,
+  .theme-roselle .scroll-cue,
+  .theme-roselle .wish-list article {
+    animation: none !important;
+    transition: none !important;
   }
 }

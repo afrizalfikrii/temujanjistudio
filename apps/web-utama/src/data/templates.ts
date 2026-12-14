@@ -15,6 +15,7 @@ export interface TemplateItem {
   demoAvailable: boolean;
   demoUrl?: string;
   previewImageUrl: string;
+  previewImageSrcSet?: string;
   previewImageAlt: string;
 }
 
@@ -38,7 +39,8 @@ export const TEMPLATES: TemplateItem[] = [
     initials: "A & R",
     demoAvailable: true,
     demoUrl: buildDemoUrl("/prestige"),
-    previewImageUrl: "/images/previews/prestige.png",
+    previewImageUrl: "/images/previews/prestige-800w.webp",
+    previewImageSrcSet: "/images/previews/prestige-480w.webp 480w, /images/previews/prestige-800w.webp 800w",
     previewImageAlt: "Pratinjau tema PRESTIGE (Luxury Classic)",
   },
   {
@@ -51,7 +53,8 @@ export const TEMPLATES: TemplateItem[] = [
     initials: "E + D",
     demoAvailable: true,
     demoUrl: buildDemoUrl("/verdant"),
-    previewImageUrl: "/images/previews/verdant.png",
+    previewImageUrl: "/images/previews/verdant-800w.webp",
+    previewImageSrcSet: "/images/previews/verdant-480w.webp 480w, /images/previews/verdant-800w.webp 800w",
     previewImageAlt: "Pratinjau tema VERDANT (Botanical Minimalist)",
   },
   {
@@ -64,7 +67,8 @@ export const TEMPLATES: TemplateItem[] = [
     initials: "A & B",
     demoAvailable: true,
     demoUrl: buildDemoUrl("/classique"),
-    previewImageUrl: "/images/previews/classique.png",
+    previewImageUrl: "/images/previews/classique-800w.webp",
+    previewImageSrcSet: "/images/previews/classique-480w.webp 480w, /images/previews/classique-800w.webp 800w",
     previewImageAlt: "Pratinjau tema CLASSIQUE (Modern Classic)",
   },
   {
@@ -77,7 +81,8 @@ export const TEMPLATES: TemplateItem[] = [
     initials: "R / J",
     demoAvailable: true,
     demoUrl: buildDemoUrl("/tendre"),
-    previewImageUrl: "/images/previews/tendre.png",
+    previewImageUrl: "/images/previews/tendre-800w.webp",
+    previewImageSrcSet: "/images/previews/tendre-480w.webp 480w, /images/previews/tendre-800w.webp 800w",
     previewImageAlt: "Pratinjau tema TENDRE (Korean Romance)",
   },
   {
@@ -90,7 +95,8 @@ export const TEMPLATES: TemplateItem[] = [
     initials: "V 01",
     demoAvailable: true,
     demoUrl: buildDemoUrl("/monograph"),
-    previewImageUrl: "/images/previews/monograph.png",
+    previewImageUrl: "/images/previews/monograph-800w.webp",
+    previewImageSrcSet: "/images/previews/monograph-480w.webp 480w, /images/previews/monograph-800w.webp 800w",
     previewImageAlt: "Pratinjau tema MONOGRAPH (Modern Editorial)",
   },
   {
@@ -103,7 +109,8 @@ export const TEMPLATES: TemplateItem[] = [
     initials: "S & A",
     demoAvailable: true,
     demoUrl: buildDemoUrl("/pusaka"),
-    previewImageUrl: "/images/previews/pusaka.png",
+    previewImageUrl: "/images/previews/pusaka-800w.webp",
+    previewImageSrcSet: "/images/previews/pusaka-480w.webp 480w, /images/previews/pusaka-800w.webp 800w",
     previewImageAlt: "Pratinjau tema PUSAKA (Contemporary Javanese)",
   },
 ];

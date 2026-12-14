@@ -35,7 +35,13 @@ export function HeroSection() {
       <div className="hero-visual">
         <div className="image-frame">
           <img
-            src="/images/editorial-invitations.png"
+            src="/images/editorial-invitations-1200w.webp"
+            srcSet="/images/editorial-invitations-640w.webp 640w, /images/editorial-invitations-1200w.webp 1024w"
+            sizes="(max-width: 899px) 92vw, 45vw"
+            width={1024}
+            height={1280}
+            fetchPriority="high"
+            decoding="async"
             alt="Komposisi editorial koleksi undangan pernikahan elegan"
           />
         </div>

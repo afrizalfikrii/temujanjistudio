@@ -66,9 +66,14 @@ export function AdminTemplatesPage() {
                 <div className="aspect-[4/5] overflow-hidden border-b border-[#e9e0d5] bg-[#ebe4d8]">
                   <img
                     src={template.previewImageUrl}
+                    srcSet={template.previewImageSrcSet}
+                    sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 320px"
+                    width={800}
+                    height={1000}
                     alt={template.previewImageAlt}
                     className="h-full w-full object-cover object-top"
                     loading="lazy"
+                    decoding="async"
                   />
                 </div>
 

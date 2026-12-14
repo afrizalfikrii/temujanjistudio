@@ -5,7 +5,7 @@ import { ArrowIcon } from "./Icons";
 export function CatalogSection() {
   return (
     <section className="catalog section-pad" id="katalog">
-      <div className="section-heading heading-split">
+      <div className="section-heading heading-split" data-reveal="">
         <div>
           <p className="eyebrow">Signature Collection · {STUDIO_INFO.copyrightYear}</p>
           <h2>Find Your Perfect Invitation</h2>
@@ -22,9 +22,14 @@ export function CatalogSection() {
             <>
               <img
                 src={template.previewImageUrl}
+                srcSet={template.previewImageSrcSet}
+                sizes="(max-width: 639px) 92vw, (max-width: 1199px) 48vw, 560px"
+                width={800}
+                height={1000}
                 alt={template.previewImageAlt}
                 className="template-preview-image"
                 loading="lazy"
+                decoding="async"
               />
               <div className="template-art-scrim" aria-hidden="true" />
               <div className="art-number">0{index + 1}</div>
@@ -33,7 +38,12 @@ export function CatalogSection() {
           );
 
           return (
-            <article className={`template-item ${index % 2 ? "reverse" : ""}`} key={template.id}>
+            <article
+              className={`template-item ${index % 2 ? "reverse" : ""}`}
+              key={template.id}
+              data-reveal=""
+              style={{ transitionDelay: `${Math.min(index, 2) * 70}ms` }}
+            >
               {template.demoAvailable && template.demoUrl ? (
                 <a
                   href={template.demoUrl}

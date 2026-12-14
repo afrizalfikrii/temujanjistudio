@@ -5,7 +5,7 @@ export function ProcessSection() {
   const whatsappLink = createWhatsAppLink();
 
   return (
-    <section className="process section-pad" id="cara-pesan">
+    <section className="process section-pad" id="cara-pesan" data-reveal="">
       <div className="process-intro">
         <p className="eyebrow">How It Works</p>
         <h2>Simple Steps to Your Perfect Invitation</h2>

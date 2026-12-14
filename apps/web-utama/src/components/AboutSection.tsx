@@ -2,10 +2,16 @@ import { ArrowIcon } from "./Icons";
 
 export function AboutSection() {
   return (
-    <section className="about section-pad" id="tentang">
+    <section className="about section-pad" id="tentang" data-reveal="">
       <div className="about-visual">
         <img
-          src="/images/editorial-invitations.png"
+          src="/images/editorial-invitations-1200w.webp"
+          srcSet="/images/editorial-invitations-640w.webp 640w, /images/editorial-invitations-1200w.webp 1024w"
+          sizes="(max-width: 639px) 88vw, 42vw"
+          width={1024}
+          height={1280}
+          loading="lazy"
+          decoding="async"
           alt="Detail undangan pernikahan dengan palet warna hangat"
         />
         <div className="about-caption">

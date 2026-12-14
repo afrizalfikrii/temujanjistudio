@@ -13,6 +13,84 @@
       animation-iteration-count: 1 !important;
       scroll-behavior: auto !important;
       transition-duration: 0.01ms !important;
+      transition-delay: 0ms !important;
+    }
+
+    [data-reveal-motion="ready"] [data-reveal] {
+      opacity: 1 !important;
+      transform: none !important;
     }
   }
+}
+
+@keyframes tjSoftFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Progresif scroll reveal: hanya aktif ketika container menandai data-reveal-motion="ready" */
+[data-reveal-motion="ready"] [data-reveal] {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+[data-reveal-motion="ready"] [data-reveal][data-reveal-state="visible"] {
+  opacity: 1;
+  transform: translateY(0);
+  will-change: auto;
+}
+
+[data-reveal-motion="ready"] [data-reveal-delay="1"] {
+  transition-delay: 80ms;
+}
+
+[data-reveal-motion="ready"] [data-reveal-delay="2"] {
+  transition-delay: 160ms;
+}
+
+[data-reveal-motion="ready"] [data-reveal-delay="3"] {
+  transition-delay: 240ms;
+}
+
+[data-reveal-motion="ready"] [data-reveal-delay="4"] {
+  transition-delay: 320ms;
+}
+
+[data-reveal-motion="ready"] [data-reveal-delay="5"] {
+  transition-delay: 400ms;
+}
+
+figure img {
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  figure:hover img {
+    transform: scale(1.03);
+  }
+}
+
+button,
+a {
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    opacity 220ms ease,
+    transform 220ms ease;
+}
+
+[role="alert"],
+[role="status"] {
+  animation: tjSoftFadeIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }

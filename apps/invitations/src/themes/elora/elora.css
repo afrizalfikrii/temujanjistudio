@@ -639,8 +639,10 @@
     transition: transform 700ms ease;
   }
 
-  .gallery-grid figure:hover img {
-    transform: scale(1.025);
+  @media (hover: hover) and (pointer: fine) {
+    .gallery-grid figure:hover img {
+      transform: scale(1.025);
+    }
   }
 
   .gallery-main {
@@ -860,9 +862,11 @@
     transition: background 250ms ease, color 250ms ease;
   }
 
-  .primary-button:hover {
-    color: var(--forest);
-    background: transparent;
+  @media (hover: hover) and (pointer: fine) {
+    .primary-button:hover {
+      color: var(--forest);
+      background: transparent;
+    }
   }
 
   .form-success {
@@ -930,6 +934,8 @@
   }
 
   .closing {
+    background-color: #252b22;
+    overflow: hidden;
     position: relative;
     min-height: 88svh;
     display: grid;
@@ -1369,5 +1375,89 @@
       gap: 15px;
       text-align: center;
     }
+  }
+}
+
+/* VERDANT — Organic Botanical Motion */
+@keyframes eloraFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes eloraImageSettle {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes eloraBotanicalFloat {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.2deg);
+  }
+}
+
+.theme-elora .intro {
+  outline: none;
+}
+
+.theme-elora .hero {
+  overflow: hidden;
+}
+
+.theme-elora .hero-copy > div:first-child {
+  animation: eloraFadeUp 700ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both;
+}
+
+.theme-elora .hero-meta {
+  animation: eloraFadeUp 700ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+}
+
+.theme-elora .hero-image-wrap {
+  overflow: hidden;
+}
+
+.theme-elora .hero-image-wrap img {
+  animation: eloraImageSettle 1400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.theme-elora .hero-sprig,
+.theme-elora .intro-sprig,
+.theme-elora .details-sprig,
+.theme-elora .closing-sprig {
+  animation: eloraBotanicalFloat 6.8s ease-in-out infinite;
+}
+
+.theme-elora[data-reveal-motion="ready"] [data-reveal] {
+  transition-duration: 720ms;
+}
+
+.theme-elora .wish {
+  animation: eloraFadeUp 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-elora .hero-copy > div:first-child,
+  .theme-elora .hero-meta,
+  .theme-elora .hero-image-wrap img,
+  .theme-elora .hero-sprig,
+  .theme-elora .intro-sprig,
+  .theme-elora .details-sprig,
+  .theme-elora .closing-sprig,
+  .theme-elora .wish {
+    animation: none !important;
+    transition: none !important;
   }
 }

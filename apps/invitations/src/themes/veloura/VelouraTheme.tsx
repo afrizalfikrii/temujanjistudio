@@ -1,9 +1,14 @@
-import { FormEvent, Fragment, useState } from "react";
+import { FormEvent, Fragment, useRef, useState } from "react";
 import {
+  GiftBoxIcon,
+  GiftProviderLogo,
+  buildInstagramProfileUrl,
   copyToClipboard,
+  detectGiftPaymentKind,
   getGuestNameFromUrl,
   useCountdown,
   useInvitationAudio,
+  useRevealOnScroll,
 } from "@temu-janji/shared";
 import type { VelouraDemoData } from "../../data/demos/veloura";
 import {
@@ -51,8 +56,16 @@ export default function VelouraTheme({
   onSubmitRsvp,
   onSubmitWish,
 }: { data: VelouraDemoData } & InvitationSubmitCallbacks) {
+  const themeRootRef = useRef<HTMLDivElement | null>(null);
+  const introSectionRef = useRef<HTMLElement | null>(null);
   const countdown = useCountdown(data.eventDateIso);
+
+  useRevealOnScroll({
+    containerRef: themeRootRef,
+    enabled: true,
+  });
   const [copied, setCopied] = useState(false);
+  const [copiedAddress, setCopiedAddress] = useState(false);
   const [musicUiOn, setMusicUiOn] = useState(false);
   const audio = useInvitationAudio(data.musicUrl);
   const musicOn = audio.hasAudio ? audio.isPlaying : musicUiOn;
@@ -124,8 +137,18 @@ export default function VelouraTheme({
     }
   }
 
+  async function handleCopyAddress() {
+    const addr = data.gift.giftAddress?.trim();
+    if (!addr) return;
+    const ok = await copyToClipboard(addr);
+    if (ok) {
+      setCopiedAddress(true);
+      window.setTimeout(() => setCopiedAddress(false), 1800);
+    }
+  }
+
   return (
-    <div className="theme-veloura">
+    <div className="theme-veloura" ref={themeRootRef}>
       <main>
         <button
           className="music-toggle"
@@ -147,7 +170,7 @@ export default function VelouraTheme({
             <span>{data.heroVolumeLabel}</span>
           </div>
           <div className="hero-image-wrap">
-            <img src={data.heroImageUrl} alt={data.heroImageAlt} />
+            <img src={data.heroImageUrl} alt={data.heroImageAlt} fetchPriority="high" decoding="async" />
             <span className="image-credit">{data.heroImageCredit}</span>
           </div>
           <div className="hero-title">
@@ -175,20 +198,20 @@ export default function VelouraTheme({
             <button
               className="text-button"
               type="button"
-              onClick={() =>
-                document
-                  .getElementById("introduction")
-                  ?.scrollIntoView({ behavior: "smooth" })
-              }
+              onClick={() => {
+                if (audio.hasAudio && !audio.isPlaying) audio.play();
+                introSectionRef.current?.focus({ preventScroll: true });
+                introSectionRef.current?.scrollIntoView({ behavior: "smooth" });
+              }}
             >
               OPEN INVITATION <Arrow />
             </button>
           </div>
         </section>
 
-        <section className="intro section-pad" id="introduction">
-          <div className="intro-index">{data.introIndex}</div>
-          <div className="intro-main">
+        <section className="intro section-pad" id="introduction" ref={introSectionRef} tabIndex={-1}>
+          <div className="intro-index" data-reveal="">{data.introIndex}</div>
+          <div className="intro-main" data-reveal="" data-reveal-delay="1">
             <SectionLabel>{data.introEyebrow}</SectionLabel>
             <h2>
               {data.introTitleLine1}
@@ -197,20 +220,20 @@ export default function VelouraTheme({
             </h2>
             <blockquote>{data.quote}</blockquote>
           </div>
-          <div className="intro-copy">
+          <div className="intro-copy" data-reveal="" data-reveal-delay="2">
             <p>{data.introMessage}</p>
             <span>{data.introSignoff}</span>
           </div>
         </section>
 
         <section className="couple section-pad">
-          <div className="couple-heading">
+          <div className="couple-heading" data-reveal="">
             <SectionLabel>{data.coupleEyebrow}</SectionLabel>
             <h2>{data.coupleTitle}</h2>
           </div>
-          <article className="person person-bride">
+          <article className="person person-bride" data-reveal="" data-reveal-delay="1">
             <div className="portrait-wrap">
-              <img src={data.bride.photoUrl} alt={`Potret ${data.bride.shortName}`} />
+              <img src={data.bride.photoUrl} alt={`Potret ${data.bride.shortName}`} loading="lazy" decoding="async" />
               <span>THE BRIDE / 01</span>
             </div>
             <div className="person-copy">
@@ -221,14 +244,21 @@ export default function VelouraTheme({
                 {data.bride.fullName}
               </h3>
               <p>{formatParentsLines(data.bride.parents)}</p>
-              {data.bride.instagram && (
-                <a href="https://instagram.com" target="_blank" rel="noreferrer">
-                  {data.bride.instagram}
-                </a>
-              )}
+              {(() => {
+                const brideIgUrl = buildInstagramProfileUrl(data.bride.instagram);
+                return brideIgUrl ? (
+                  <a
+                    href={brideIgUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {data.bride.instagram}
+                  </a>
+                ) : null;
+              })()}
             </div>
           </article>
-          <article className="person person-groom">
+          <article className="person person-groom" data-reveal="" data-reveal-delay="2">
             <div className="person-copy">
               <p className="eyebrow">{data.groom.childOrder}</p>
               <h3>
@@ -237,32 +267,44 @@ export default function VelouraTheme({
                 {data.groom.fullName}
               </h3>
               <p>{formatParentsLines(data.groom.parents)}</p>
-              {data.groom.instagram && (
-                <a href="https://instagram.com" target="_blank" rel="noreferrer">
-                  {data.groom.instagram}
-                </a>
-              )}
+              {(() => {
+                const groomIgUrl = buildInstagramProfileUrl(data.groom.instagram);
+                return groomIgUrl ? (
+                  <a
+                    href={groomIgUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {data.groom.instagram}
+                  </a>
+                ) : null;
+              })()}
             </div>
             <div className="portrait-wrap">
-              <img src={data.groom.photoUrl} alt={`Potret ${data.groom.shortName}`} />
+              <img src={data.groom.photoUrl} alt={`Potret ${data.groom.shortName}`} loading="lazy" decoding="async" />
               <span>THE GROOM / 02</span>
             </div>
           </article>
         </section>
 
         <section className="story">
-          <div className="story-top section-pad">
+          <div className="story-top section-pad" data-reveal="">
             <SectionLabel>{data.storyEyebrow}</SectionLabel>
             <h2>
               {data.storyTitleLine1}
               <br />
               of <i>{data.storyTitleEmphasis}</i>
             </h2>
-            <img src={data.storyImageUrl} alt={data.storyImageAlt} />
+            <img src={data.storyImageUrl} alt={data.storyImageAlt} loading="lazy" decoding="async" />
           </div>
           <div className="story-list section-pad">
             {data.story.map((item, index) => (
-              <article className="story-row" key={item.year}>
+              <article
+                className="story-row"
+                key={`${item.year}-${index}`}
+                data-reveal=""
+                data-reveal-delay={String(Math.min(index + 1, 5))}
+              >
                 <span>0{index + 1}</span>
                 <strong>{item.year}</strong>
                 <div>
@@ -275,7 +317,7 @@ export default function VelouraTheme({
         </section>
 
         <section className="details section-pad" id="details">
-          <div className="details-title">
+          <div className="details-title" data-reveal="">
             <SectionLabel>{data.detailsEyebrow}</SectionLabel>
             <h2>
               {data.detailsTitleLine1}
@@ -285,8 +327,13 @@ export default function VelouraTheme({
             <p>{renderMultiline(data.detailsDateLabel)}</p>
           </div>
           <div className="events">
-            {data.events.map((eventItem) => (
-              <article className="event" key={eventItem.title}>
+            {data.events.map((eventItem, idx) => (
+              <article
+                className="event"
+                key={eventItem.title}
+                data-reveal=""
+                data-reveal-delay={String(Math.min(idx + 1, 5))}
+              >
                 <span>{eventItem.label}</span>
                 <div>
                   <p className="eyebrow">{eventItem.dateText}</p>
@@ -311,7 +358,7 @@ export default function VelouraTheme({
         </section>
 
         {showCountdown && (
-        <section className="countdown section-pad">
+        <section className="countdown section-pad" data-reveal="">
           <SectionLabel>{data.countdownEyebrow}</SectionLabel>
           <div className="count-grid">
             {Object.entries(units).map(([label, value]) => (
@@ -325,7 +372,7 @@ export default function VelouraTheme({
         )}
 
         <section className="gallery section-pad">
-          <div className="gallery-title">
+          <div className="gallery-title" data-reveal="">
             <SectionLabel>{data.galleryEyebrow}</SectionLabel>
             <h2>
               {data.galleryTitleLine1}
@@ -334,33 +381,33 @@ export default function VelouraTheme({
             </h2>
           </div>
           {data.gallery[0] && (
-            <figure className="gallery-a">
-              <img src={data.gallery[0].src} alt={data.gallery[0].alt} />
+            <figure className="gallery-a" data-reveal="" data-reveal-delay="1">
+              <img src={data.gallery[0].src} alt={data.gallery[0].alt} loading="lazy" decoding="async" />
               {data.gallery[0].caption && (
                 <figcaption>{data.gallery[0].caption}</figcaption>
               )}
             </figure>
           )}
           {data.gallery[1] && (
-            <figure className="gallery-b">
-              <img src={data.gallery[1].src} alt={data.gallery[1].alt} />
+            <figure className="gallery-b" data-reveal="" data-reveal-delay="2">
+              <img src={data.gallery[1].src} alt={data.gallery[1].alt} loading="lazy" decoding="async" />
               {data.gallery[1].caption && (
                 <figcaption>{data.gallery[1].caption}</figcaption>
               )}
             </figure>
           )}
-          <p className="gallery-quote">{data.galleryQuote}</p>
+          <p className="gallery-quote" data-reveal="" data-reveal-delay="2">{data.galleryQuote}</p>
           {data.gallery[2] && (
-            <figure className="gallery-c">
-              <img src={data.gallery[2].src} alt={data.gallery[2].alt} />
+            <figure className="gallery-c" data-reveal="" data-reveal-delay="3">
+              <img src={data.gallery[2].src} alt={data.gallery[2].alt} loading="lazy" decoding="async" />
               {data.gallery[2].caption && (
                 <figcaption>{data.gallery[2].caption}</figcaption>
               )}
             </figure>
           )}
           {data.gallery[3] && (
-            <figure className="gallery-d">
-              <img src={data.gallery[3].src} alt={data.gallery[3].alt} />
+            <figure className="gallery-d" data-reveal="" data-reveal-delay="4">
+              <img src={data.gallery[3].src} alt={data.gallery[3].alt} loading="lazy" decoding="async" />
               {data.gallery[3].caption && (
                 <figcaption>{data.gallery[3].caption}</figcaption>
               )}
@@ -369,7 +416,7 @@ export default function VelouraTheme({
         </section>
 
         {showGift && (
-        <section className="gift section-pad">
+        <section className="gift section-pad" data-reveal="">
           <div>
             <SectionLabel>{data.giftEyebrow}</SectionLabel>
             <h2>
@@ -380,38 +427,69 @@ export default function VelouraTheme({
           </div>
           <div className="gift-copy">
             <p>{data.giftDescription}</p>
-            <div className="bank">
-              <span>{data.gift.bankName}</span>
-              <strong>{data.gift.accountNumber}</strong>
-              <p>{data.gift.accountHolder}</p>
-              <button className="outline-button" type="button" onClick={handleCopyAccount}>
-                {copied ? "BERHASIL DISALIN" : "SALIN NOMOR REKENING"}
-              </button>
-              {(data.gift.giftAddress || data.gift.giftMapsUrl) && (
-                <div style={{ marginTop: "1.25rem", paddingTop: "1rem", borderTop: "1px solid rgba(64, 54, 47, 0.16)" }}>
-                  <span>Alamat Kirim Kado</span>
-                  {data.gift.giftAddress && <p>{data.gift.giftAddress}</p>}
-                  {data.gift.giftMapsUrl && (
+            {Boolean(
+              (data.gift.bankName?.trim() && data.gift.bankName.trim() !== "-") ||
+                (data.gift.accountNumber?.trim() && data.gift.accountNumber.trim() !== "-"),
+            ) && (() => {
+              const paymentKind = detectGiftPaymentKind(data.gift.bankName);
+              const isEwallet = paymentKind === "ewallet";
+              return (
+                <div className="bank">
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}>
+                    <GiftProviderLogo providerName={data.gift.bankName} />
+                    <span>
+                      {data.gift.bankName} · {isEwallet ? "E-WALLET" : "TRANSFER BANK"}
+                    </span>
+                  </span>
+                  <strong>{data.gift.accountNumber}</strong>
+                  <p>{data.gift.accountHolder}</p>
+                  <button className="outline-button" type="button" onClick={handleCopyAccount}>
+                    {copied
+                      ? "BERHASIL DISALIN"
+                      : isEwallet
+                        ? "SALIN NOMOR E-WALLET"
+                        : "SALIN NOMOR REKENING"}
+                  </button>
+                </div>
+              );
+            })()}
+            {(data.gift.giftAddress?.trim() || data.gift.giftMapsUrl?.trim()) && (
+              <div className="bank" style={{ marginTop: "1.25rem" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}>
+                  <GiftBoxIcon />
+                  <span>KIRIM KADO FISIK</span>
+                </span>
+                {data.gift.accountHolder?.trim() && data.gift.accountHolder.trim() !== "-" && (
+                  <p>Penerima: {data.gift.accountHolder}</p>
+                )}
+                {data.gift.giftAddress?.trim() && <p>{data.gift.giftAddress}</p>}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "0.75rem" }}>
+                  {data.gift.giftAddress?.trim() && (
+                    <button className="outline-button" type="button" onClick={handleCopyAddress}>
+                      {copiedAddress ? "ALAMAT TERSALIN" : "SALIN ALAMAT"}
+                    </button>
+                  )}
+                  {data.gift.giftMapsUrl?.trim() && (
                     <a
                       href={data.gift.giftMapsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="outline-button"
-                      style={{ display: "inline-block", marginTop: "0.5rem", textDecoration: "none" }}
+                      style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}
                     >
                       BUKA GOOGLE MAPS
                     </a>
                   )}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </section>
         )}
 
         {showRsvp && (
         <section className="rsvp section-pad" id="rsvp">
-          <div className="rsvp-heading">
+          <div className="rsvp-heading" data-reveal="">
             <SectionLabel>{data.rsvpEyebrow}</SectionLabel>
             <h2>
               {data.rsvpTitleLine1}
@@ -472,7 +550,7 @@ export default function VelouraTheme({
 
         {showWishes && (
         <section className="wishes section-pad">
-          <div className="wishes-form">
+          <div className="wishes-form" data-reveal="">
             <SectionLabel>{data.wishesEyebrow}</SectionLabel>
             <h2>
               {data.wishesTitleLine1}
@@ -530,13 +608,13 @@ export default function VelouraTheme({
         )}
 
         <footer className="closing">
-          <img src={data.closingImageUrl} alt={data.closingImageAlt} />
+          <img src={data.closingImageUrl} alt={data.closingImageAlt} loading="lazy" decoding="async" />
           <div className="closing-overlay" />
           <div className="closing-top">
             <span>{data.closingTopQuote}</span>
             <span>{data.closingDateDisplay}</span>
           </div>
-          <div className="closing-copy">
+          <div className="closing-copy" data-reveal="">
             <p>{data.closingMessage}</p>
             <h2>
               {data.groom.shortName} <i>&amp;</i>

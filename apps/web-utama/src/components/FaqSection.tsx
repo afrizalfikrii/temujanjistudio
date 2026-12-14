@@ -5,7 +5,7 @@ export function FaqSection() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
-    <section className="faq section-pad">
+    <section className="faq section-pad" data-reveal="">
       <div className="faq-intro">
         <p className="eyebrow">Questions, Answered</p>
         <h2>Frequently Asked Questions</h2>

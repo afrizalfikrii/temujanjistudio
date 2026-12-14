@@ -1,4 +1,6 @@
 import {
+  buildChildOrderLabel,
+  normalizeInstagramHandle,
   resolveMusicUrl,
   type InvitationData,
   type WeddingEvent,
@@ -153,6 +155,8 @@ export interface AdaptedBaseResult {
     closingText: string;
     hashtag: string;
     city: string;
+    introGreeting?: string;
+    introQuoteTranslation?: string;
   };
 }
 
@@ -237,7 +241,7 @@ export function buildBaseInvitationData(
     byRole("closing") ?? galleryOnlyRows[1] ?? galleryOnlyRows[0] ?? heroPhoto;
 
   const mappedGallery = galleryOnlyRows.map((item, idx) => ({
-    src: item.url,
+    src: item.thumb_url ?? item.url,
     alt:
       item.alt_text?.trim() ||
       item.caption?.trim() ||
@@ -273,7 +277,47 @@ export function buildBaseInvitationData(
   const closingText = content.closing_text?.trim() || fallbackClosingText;
   const city =
     (primaryEvent ? extractCity(primaryEvent.full_address) : "") || "Indonesia";
-  const hashtagToken = `#${toHashtagToken(brideShort)}${toHashtagToken(groomShort)}`;
+  const familyInfo = content.family_info;
+  const extras = content.extras;
+
+  const computedBrideOrder =
+    familyInfo?.bride_child_order !== undefined
+      ? buildChildOrderLabel(
+          familyInfo.bride_gender ?? "female",
+          familyInfo.bride_child_order,
+          familyInfo.bride_child_order_custom,
+        )
+      : familyInfo?.bride_child_order_text !== undefined
+        ? familyInfo.bride_child_order_text
+        : null;
+  const brideChildOrder =
+    computedBrideOrder !== null ? computedBrideOrder : "Putri dari";
+
+  const computedGroomOrder =
+    familyInfo?.groom_child_order !== undefined
+      ? buildChildOrderLabel(
+          familyInfo.groom_gender ?? "male",
+          familyInfo.groom_child_order,
+          familyInfo.groom_child_order_custom,
+        )
+      : familyInfo?.groom_child_order_text !== undefined
+        ? familyInfo.groom_child_order_text
+        : null;
+  const groomChildOrder =
+    computedGroomOrder !== null ? computedGroomOrder : "Putra dari";
+
+  const brideInstagram = normalizeInstagramHandle(familyInfo?.bride_instagram);
+  const groomInstagram = normalizeInstagramHandle(familyInfo?.groom_instagram);
+
+  const customHashtag = extras?.hashtag?.trim();
+  const autoHashtagToken = `#${toHashtagToken(brideShort)}${toHashtagToken(groomShort)}`;
+  const hashtag = customHashtag
+    ? customHashtag.startsWith("#")
+      ? customHashtag
+      : `#${customHashtag}`
+    : autoHashtagToken.length > 1
+      ? autoHashtagToken
+      : "#TEMUJANJI";
 
   const rawGift = content.gift;
   const hasCustomBank = Boolean(
@@ -308,30 +352,35 @@ export function buildBaseInvitationData(
       shortName: brideShort,
       fullName:
         brideFull.toLowerCase() === brideShort.toLowerCase() ? "" : brideFull,
-      childOrder: "Putri dari",
+      childOrder: brideChildOrder,
       parents: formatParents(
         couple.bride_father_name,
         couple.bride_mother_name,
         "Keluarga Mempelai Wanita",
       ),
+      ...(brideInstagram ? { instagram: brideInstagram } : {}),
       photoUrl: bridePhoto?.url ?? demoBase.bride.photoUrl,
     },
     groom: {
       shortName: groomShort,
       fullName:
         groomFull.toLowerCase() === groomShort.toLowerCase() ? "" : groomFull,
-      childOrder: "Putra dari",
+      childOrder: groomChildOrder,
       parents: formatParents(
         couple.groom_father_name,
         couple.groom_mother_name,
         "Keluarga Mempelai Pria",
       ),
+      ...(groomInstagram ? { instagram: groomInstagram } : {}),
       photoUrl: groomPhoto?.url ?? demoBase.groom.photoUrl,
     },
     story: mappedStory,
     events: events.map(mapEvent),
     gallery: mappedGallery,
     gift: mappedGift,
+    ...(extras?.rsvp_deadline?.trim()
+      ? { rsvpDeadline: extras.rsvp_deadline.trim() }
+      : {}),
     musicUrl: resolveMusicUrl(content.music_track),
     features: content.features,
     initialWishes: (payload.wishes ?? []).map((item) => ({
@@ -362,8 +411,14 @@ export function buildBaseInvitationData(
       thirdPhotoUrl: closingPhoto?.url ?? null,
       quoteText,
       closingText,
-      hashtag: hashtagToken.length > 1 ? hashtagToken : "#TEMUJANJI",
+      hashtag,
       city,
+      ...(extras?.intro_greeting?.trim()
+        ? { introGreeting: extras.intro_greeting.trim() }
+        : {}),
+      ...(extras?.intro_quote_translation?.trim()
+        ? { introQuoteTranslation: extras.intro_quote_translation.trim() }
+        : {}),
     },
   };
 }

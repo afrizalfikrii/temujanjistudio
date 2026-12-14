@@ -1,10 +1,11 @@
-import { FormEvent, MouseEvent, useEffect, useState } from "react";
+import { FormEvent, MouseEvent, useEffect, useRef, useState } from "react";
 import {
   ArrowIcon,
   copyToClipboard,
   getGuestNameFromUrl,
   useCountdown,
   useInvitationAudio,
+  useRevealOnScroll,
 } from "@temu-janji/shared";
 import type { ModernClassicDemoData } from "../../data/demos/modern-classic";
 import "./modern-classic.css";
@@ -128,7 +129,16 @@ export default function ModernClassicTheme({
   onSubmitRsvp,
   onSubmitWish,
 }: ModernClassicThemeProps) {
+  const themeRootRef = useRef<HTMLDivElement | null>(null);
+  const openButtonRef = useRef<HTMLButtonElement | null>(null);
+  const heroSectionRef = useRef<HTMLElement | null>(null);
+
   const [opened, setOpened] = useState(false);
+
+  useRevealOnScroll({
+    containerRef: themeRootRef,
+    enabled: opened,
+  });
   const [activeSection, setActiveSection] = useState<NavSectionId>("home");
   const [musicUiOn, setMusicUiOn] = useState(false);
   const audio = useInvitationAudio(data.musicUrl);
@@ -211,9 +221,13 @@ export default function ModernClassicTheme({
   };
 
   const openInvitation = () => {
+    openButtonRef.current?.blur();
     setOpened(true);
     if (audio.hasAudio) audio.play();
-    window.setTimeout(() => document.querySelector("#home")?.scrollIntoView(), 500);
+    window.requestAnimationFrame(() => {
+      heroSectionRef.current?.focus({ preventScroll: true });
+    });
+    window.setTimeout(() => document.querySelector("#home")?.scrollIntoView(), 320);
   };
 
   const handleCopyAccount = async () => {
@@ -305,9 +319,13 @@ export default function ModernClassicTheme({
   const groomInitial = data.groom.shortName.charAt(0).toUpperCase();
 
   return (
-    <div className="theme-modern-classic">
+    <div className="theme-modern-classic" ref={themeRootRef}>
       <div className="site-shell">
-        <div className={`opening ${opened ? "opening--hidden" : ""}`} aria-hidden={opened}>
+        <div
+          className={`opening ${opened ? "opening--hidden" : ""}`}
+          aria-hidden={opened}
+          inert={opened}
+        >
           <img src={data.heroPhotoUrl} alt="" />
           <div className="opening-shade" />
           <div className="opening-top">{data.openingLabel}</div>
@@ -319,16 +337,17 @@ export default function ModernClassicTheme({
             <p className="opening-date">{data.openingDateNumeric}</p>
           </div>
           {guestName && (
-            <div style={{ margin: "1.25rem 0 0.75rem", textAlign: "center" }}>
-              <p style={{ fontSize: "0.7rem", letterSpacing: "0.18em", textTransform: "uppercase", opacity: 0.75 }}>
-                Kepada Yth. Bapak/Ibu/Saudara/i
-              </p>
-              <p style={{ marginTop: "0.35rem", fontSize: "1.2rem", fontWeight: 500 }}>
-                {guestName}
-              </p>
+            <div className="opening-guest">
+              <p className="opening-guest-label">Kepada Yth. Bapak/Ibu/Saudara/i</p>
+              <p className="opening-guest-name">{guestName}</p>
             </div>
           )}
-          <button className="open-button" type="button" onClick={openInvitation}>
+          <button
+            ref={openButtonRef}
+            className="open-button"
+            type="button"
+            onClick={openInvitation}
+          >
             Buka undangan <ArrowIcon />
           </button>
         </div>
@@ -357,8 +376,13 @@ export default function ModernClassicTheme({
         </nav>
 
         <main>
-          <section className="hero" id="home">
-            <img src={data.heroPhotoUrl} alt={data.heroPhotoAlt} />
+          <section
+            ref={heroSectionRef}
+            tabIndex={-1}
+            className={`hero ${opened ? "is-opened" : ""}`}
+            id="home"
+          >
+            <img src={data.heroPhotoUrl} alt={data.heroPhotoAlt} fetchPriority="high" decoding="async" />
             <div className="hero-wash" />
             <div className="hero-copy">
               <p className="eyebrow light">{data.heroEyebrow}</p>
@@ -373,13 +397,9 @@ export default function ModernClassicTheme({
                 <span>{data.city}</span>
               </div>
               {guestName && (
-                <div style={{ marginTop: "1.25rem", borderLeft: "2px solid rgba(255,255,255,0.65)", paddingLeft: "0.85rem" }}>
-                  <p style={{ fontSize: "0.68rem", letterSpacing: "0.18em", textTransform: "uppercase", opacity: 0.85 }}>
-                    Kepada Yth. Bapak/Ibu/Saudara/i
-                  </p>
-                  <p style={{ marginTop: "0.2rem", fontSize: "1.1rem", fontWeight: 500 }}>
-                    {guestName}
-                  </p>
+                <div className="hero-guest">
+                  <p className="hero-guest-label">Kepada Yth. Bapak/Ibu/Saudara/i</p>
+                  <p className="hero-guest-name">{guestName}</p>
                 </div>
               )}
             </div>
@@ -390,47 +410,59 @@ export default function ModernClassicTheme({
           </section>
 
           <section className="introduction section-pad" id="introduction">
-            <div className="section-number">{data.introNumber}</div>
-            <div className="intro-copy">
+            <div className="section-number" data-reveal="">
+              {data.introNumber}
+            </div>
+            <div className="intro-copy" data-reveal="" data-reveal-delay="1">
               <p className="eyebrow">{data.introEyebrow}</p>
               <h2>
                 {data.introTitleLead} <em>{data.introTitleEmphasis}</em>
               </h2>
               <p>{data.introMessage}</p>
             </div>
-            <LeafMark />
+            <div className="intro-leaf" data-reveal="" data-reveal-delay="2">
+              <LeafMark />
+            </div>
           </section>
 
           <section className="couple section-pad" id="couple">
             {data.groom.photoUrl && data.groom.photoUrl !== data.bride.photoUrl ? (
               <div className="couple-portraits">
-                <div className="couple-image">
+                <div className="couple-image" data-reveal="">
                   <img
                     src={data.bride.photoUrl}
                     alt={`Potret ${data.bride.shortName}`}
+                    loading="lazy"
+                    decoding="async"
                   />
                   <span>{data.bride.shortName}</span>
                 </div>
-                <div className="couple-image">
+                <div className="couple-image" data-reveal="" data-reveal-delay="1">
                   <img
                     src={data.groom.photoUrl}
                     alt={`Potret ${data.groom.shortName}`}
+                    loading="lazy"
+                    decoding="async"
                   />
                   <span>{data.groom.shortName}</span>
                 </div>
               </div>
             ) : (
-              <div className="couple-image">
+              <div className="couple-image" data-reveal="">
                 <img
                   src={data.bride.photoUrl}
                   alt={`Potret ${data.bride.shortName} dan ${data.groom.shortName}`}
+                  loading="lazy"
+                  decoding="async"
                 />
                 <span>{data.coupleSinceLabel}</span>
               </div>
             )}
             <div className="couple-details">
-              <p className="eyebrow">Mempelai wanita &amp; pria</p>
-              <article>
+              <p className="eyebrow" data-reveal="">
+                Mempelai wanita &amp; pria
+              </p>
+              <article data-reveal="" data-reveal-delay="1">
                 <span className="person-no">I</span>
                 <h2>
                   {data.bride.shortName}
@@ -443,8 +475,10 @@ export default function ModernClassicTheme({
                   {formatParents(data.bride.parents)}
                 </p>
               </article>
-              <div className="ampersand">&amp;</div>
-              <article className="groom">
+              <div className="ampersand" data-reveal="" data-reveal-delay="2">
+                &amp;
+              </div>
+              <article className="groom" data-reveal="" data-reveal-delay="3">
                 <span className="person-no">II</span>
                 <h2>
                   {data.groom.shortName}
@@ -461,7 +495,7 @@ export default function ModernClassicTheme({
           </section>
 
           <section className="story section-pad" id="story">
-            <div className="story-heading">
+            <div className="story-heading" data-reveal="">
               <p className="eyebrow light">{data.storyEyebrow}</p>
               <h2>
                 {data.storyTitleLead}
@@ -469,12 +503,16 @@ export default function ModernClassicTheme({
                 <em>{data.storyTitleEmphasis}</em>
               </h2>
             </div>
-            <div className="story-image">
-              <img src={data.storyImageUrl} alt={data.storyImageAlt} />
+            <div className="story-image" data-reveal="" data-reveal-delay="1">
+              <img src={data.storyImageUrl} alt={data.storyImageAlt} loading="lazy" decoding="async" />
             </div>
             <div className="timeline">
-              {data.story.map((item) => (
-                <article key={item.year}>
+              {data.story.map((item, idx) => (
+                <article
+                  key={`${item.year}-${idx}`}
+                  data-reveal=""
+                  data-reveal-delay={String(Math.min(idx + 1, 5))}
+                >
                   <time>{item.year}</time>
                   <div>
                     <h3>{item.title}</h3>
@@ -486,7 +524,7 @@ export default function ModernClassicTheme({
           </section>
 
           <section className="event section-pad" id="event">
-            <div className="event-title">
+            <div className="event-title" data-reveal="">
               <p className="eyebrow">Save The Date</p>
               <h2>
                 {data.heroDayName},
@@ -496,8 +534,12 @@ export default function ModernClassicTheme({
               <p className="event-year">{data.eventYearWords}</p>
             </div>
             <div className="event-details">
-              {data.events.map((item) => (
-                <article key={item.label}>
+              {data.events.map((item, idx) => (
+                <article
+                  key={item.label}
+                  data-reveal=""
+                  data-reveal-delay={String(Math.min(idx + 1, 5))}
+                >
                   <span>{item.label}</span>
                   <h3>{item.title}</h3>
                   <p className="event-time">{item.timeText}</p>
@@ -512,7 +554,9 @@ export default function ModernClassicTheme({
                 className="text-link"
                 href={data.events[0]?.mapsUrl ?? "https://maps.google.com"}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
+                data-reveal=""
+                data-reveal-delay="3"
               >
                 Lihat petunjuk arah <ArrowIcon />
               </a>
@@ -521,7 +565,7 @@ export default function ModernClassicTheme({
 
           {showCountdown && (
           <section className="countdown">
-            <div>
+            <div data-reveal="">
               <p className="eyebrow light">Menuju hari bahagia</p>
               <h2>
                 Mari menghitung
@@ -529,12 +573,14 @@ export default function ModernClassicTheme({
                 <em>hari bersama</em>
               </h2>
             </div>
-            <Countdown eventDateIso={data.eventDateIso} />
+            <div data-reveal="" data-reveal-delay="1">
+              <Countdown eventDateIso={data.eventDateIso} />
+            </div>
           </section>
           )}
 
           <section className="gallery section-pad" id="gallery">
-            <div className="gallery-title">
+            <div className="gallery-title" data-reveal="">
               <span className="section-number">{data.galleryNumber}</span>
               <div>
                 <p className="eyebrow">{data.galleryEyebrow}</p>
@@ -547,33 +593,35 @@ export default function ModernClassicTheme({
             </div>
             <div className="gallery-grid">
               {data.gallery[0] && (
-                <figure className="gallery-a">
-                  <img src={data.gallery[0].src} alt={data.gallery[0].alt} />
+                <figure className="gallery-a" data-reveal="" data-reveal-delay="1">
+                  <img src={data.gallery[0].src} alt={data.gallery[0].alt} loading="lazy" decoding="async" />
                   {data.gallery[0].caption && (
                     <figcaption>{data.gallery[0].caption}</figcaption>
                   )}
                 </figure>
               )}
               {data.gallery[1] && (
-                <figure className="gallery-b">
-                  <img src={data.gallery[1].src} alt={data.gallery[1].alt} />
+                <figure className="gallery-b" data-reveal="" data-reveal-delay="2">
+                  <img src={data.gallery[1].src} alt={data.gallery[1].alt} loading="lazy" decoding="async" />
                   {data.gallery[1].caption && (
                     <figcaption>{data.gallery[1].caption}</figcaption>
                   )}
                 </figure>
               )}
               {data.gallery[2] && (
-                <figure className="gallery-c">
-                  <img src={data.gallery[2].src} alt={data.gallery[2].alt} />
+                <figure className="gallery-c" data-reveal="" data-reveal-delay="3">
+                  <img src={data.gallery[2].src} alt={data.gallery[2].alt} loading="lazy" decoding="async" />
                 </figure>
               )}
-              <blockquote>{data.galleryQuote}</blockquote>
+              <blockquote data-reveal="" data-reveal-delay="2">
+                {data.galleryQuote}
+              </blockquote>
             </div>
           </section>
 
           {showGift && (
           <section className="gift section-pad">
-            <div className="gift-copy">
+            <div className="gift-copy" data-reveal="">
               <p className="eyebrow">Tanda kasih</p>
               <h2>
                 Kehadiran Anda adalah
@@ -582,7 +630,7 @@ export default function ModernClassicTheme({
               </h2>
               <p>{data.giftDescription}</p>
             </div>
-            <div className="bank-detail">
+            <div className="bank-detail" data-reveal="" data-reveal-delay="1">
               <span>{data.gift.bankName}</span>
               <strong>{data.gift.accountNumber}</strong>
               <p>{data.gift.accountHolder}</p>
@@ -615,7 +663,7 @@ export default function ModernClassicTheme({
 
           {showRsvp && (
           <section className="rsvp section-pad" id="rsvp">
-            <div className="rsvp-heading">
+            <div className="rsvp-heading" data-reveal="">
               <p className="eyebrow light">Konfirmasi kehadiran</p>
               <h2>
                 {data.rsvpTitleLead}
@@ -627,7 +675,7 @@ export default function ModernClassicTheme({
               )}
             </div>
             {rsvpSent ? (
-              <div className="thank-you">
+              <div className="thank-you" role="status">
                 <LeafMark />
                 <h3>Terima kasih.</h3>
                 <p>Konfirmasi kehadiran Anda telah kami terima.</p>
@@ -635,11 +683,14 @@ export default function ModernClassicTheme({
             ) : (
               <form
                 className="rsvp-form"
+                data-reveal=""
+                data-reveal-delay="1"
                 onSubmit={(e) => void handleRsvpSubmit(e)}
               >
-                <label>
+                <label htmlFor="mc-rsvp-guest-name">
                   Nama Anda
                   <input
+                    id="mc-rsvp-guest-name"
                     name="guestName"
                     required
                     maxLength={100}
@@ -669,9 +720,14 @@ export default function ModernClassicTheme({
                     Maaf, belum dapat hadir
                   </label>
                 </fieldset>
-                <label>
+                <label htmlFor="mc-rsvp-guest-count">
                   Jumlah tamu
-                  <select name="guestCount" defaultValue="1" disabled={rsvpSubmitting}>
+                  <select
+                    id="mc-rsvp-guest-count"
+                    name="guestCount"
+                    defaultValue="1"
+                    disabled={rsvpSubmitting}
+                  >
                     <option value="1">1</option>
                     <option value="2">2</option>
                     <option value="3">3</option>
@@ -693,7 +749,7 @@ export default function ModernClassicTheme({
 
           {showWishes && (
           <section className="wishes section-pad">
-            <div className="wishes-form">
+            <div className="wishes-form" data-reveal="">
               <p className="eyebrow">Doa untuk perjalanan kami</p>
               <h2>
                 Titipkan doa
@@ -702,6 +758,7 @@ export default function ModernClassicTheme({
               </h2>
               <form onSubmit={(e) => void addWish(e)}>
                 <input
+                  id="mc-wish-name"
                   name="wishName"
                   required
                   maxLength={100}
@@ -709,6 +766,8 @@ export default function ModernClassicTheme({
                   placeholder="Nama Anda"
                 />
                 <textarea
+                  id="mc-wish-message"
+                  name="wishMessage"
                   value={wish}
                   onChange={(e) => setWish(e.target.value)}
                   required
@@ -732,7 +791,7 @@ export default function ModernClassicTheme({
                 </button>
               </form>
             </div>
-            <div className="wish-list">
+            <div className="wish-list" data-reveal="" data-reveal-delay="1">
               {wishes.map((item, index) => (
                 <article key={`${item.name}-${index}`}>
                   <p>“{item.message}”</p>
@@ -744,21 +803,23 @@ export default function ModernClassicTheme({
           )}
 
           <section className="closing">
-            <img src={data.closingPhotoUrl} alt={data.closingPhotoAlt} />
+            <img src={data.closingPhotoUrl} alt={data.closingPhotoAlt} loading="lazy" decoding="async" />
             <div className="closing-overlay" />
             <div className="closing-copy">
-              <LeafMark />
-              <p>{data.closingMessage}</p>
-              <h2>
-                With Love,
-                <br />
-                <em>
-                  {data.bride.shortName} &amp; {data.groom.shortName}
-                </em>
-              </h2>
-              <span>{data.openingDateNumeric}</span>
+              <div className="closing-copy-inner" data-reveal="" data-reveal-delay="1">
+                <LeafMark />
+                <p>{data.closingMessage}</p>
+                <h2>
+                  With Love,
+                  <br />
+                  <em>
+                    {data.bride.shortName} &amp; {data.groom.shortName}
+                  </em>
+                </h2>
+                <span>{data.openingDateNumeric}</span>
+              </div>
             </div>
-            <footer>
+            <footer data-reveal="" data-reveal-delay="2">
               {data.footerText} <b>•</b> {data.hashtag}
             </footer>
           </section>

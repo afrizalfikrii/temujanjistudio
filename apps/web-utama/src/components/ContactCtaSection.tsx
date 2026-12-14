@@ -5,7 +5,7 @@ export function ContactCtaSection() {
   const whatsappLink = createWhatsAppLink();
 
   return (
-    <section className="final-cta" id="contact">
+    <section className="final-cta" id="contact" data-reveal="">
       <div className="cta-ornament">{STUDIO_INFO.initials}</div>
       <p className="eyebrow">Your story, beautifully shared</p>
       <h2>

@@ -25,7 +25,7 @@ const benefits = [
 
 export function BenefitsSection() {
   return (
-    <section className="benefits section-pad">
+    <section className="benefits section-pad" data-reveal="">
       <div className="section-heading centered">
         <p className="eyebrow">The Details Matter</p>
         <h2>More Than Just an Invitation</h2>

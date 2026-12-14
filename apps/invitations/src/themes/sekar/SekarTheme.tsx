@@ -1,9 +1,13 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import {
   ArrowIcon,
+  GiftBoxIcon,
+  GiftProviderLogo,
   copyToClipboard,
+  detectGiftPaymentKind,
   useCountdown,
   useInvitationAudio,
+  useRevealOnScroll,
   getGuestNameFromUrl,
   type WishItem,
 } from "@temu-janji/shared";
@@ -167,7 +171,14 @@ export default function SekarTheme({
   onSubmitRsvp,
   onSubmitWish,
 }: SekarThemeProps) {
+  const themeRootRef = useRef<HTMLDivElement | null>(null);
+  const pembukaSectionRef = useRef<HTMLElement | null>(null);
   const [opened, setOpened] = useState(false);
+
+  useRevealOnScroll({
+    containerRef: themeRootRef,
+    enabled: true,
+  });
   const [activeNav, setActiveNav] = useState<(typeof NAV_ITEMS)[number]["id"]>("home");
   const [musicUiTapped, setMusicUiTapped] = useState(false);
   const [showMusicNote, setShowMusicNote] = useState(false);
@@ -179,6 +190,7 @@ export default function SekarTheme({
   const showWishes = data.features?.showWishes ?? true;
   const guestName = getGuestNameFromUrl();
   const [copiedAccount, setCopiedAccount] = useState(false);
+  const [copiedAddress, setCopiedAddress] = useState(false);
 
   const [rsvpName, setRsvpName] = useState("");
   const [rsvpAttendance, setRsvpAttendance] = useState<"Hadir" | "Tidak Hadir">("Hadir");
@@ -255,6 +267,7 @@ export default function SekarTheme({
   const handleOpenInvitation = () => {
     setOpened(true);
     if (audio.hasAudio) audio.play();
+    pembukaSectionRef.current?.focus({ preventScroll: true });
     scrollToSection("pembuka");
   };
 
@@ -272,6 +285,16 @@ export default function SekarTheme({
     if (ok) {
       setCopiedAccount(true);
       window.setTimeout(() => setCopiedAccount(false), 2600);
+    }
+  };
+
+  const handleCopyAddress = async () => {
+    const addr = data.gift.giftAddress?.trim();
+    if (!addr) return;
+    const ok = await copyToClipboard(addr);
+    if (ok) {
+      setCopiedAddress(true);
+      window.setTimeout(() => setCopiedAddress(false), 2600);
     }
   };
 
@@ -315,7 +338,7 @@ export default function SekarTheme({
   };
 
   return (
-    <div className="theme-sekar">
+    <div className="theme-sekar" ref={themeRootRef}>
       {/* Desktop Top Navigation */}
       <nav
         className={`pusaka-desktop-nav ${opened ? "is-visible" : ""}`}
@@ -396,7 +419,7 @@ export default function SekarTheme({
         <div className="hero-grid">
           <div className="hero-arch-wrap">
             <div className="arch-frame">
-              <img src={data.heroImageUrl} alt={data.heroImageAlt} />
+              <img src={data.heroImageUrl} alt={data.heroImageAlt} fetchPriority="high" decoding="async" />
             </div>
             <div className="hero-location">{data.heroLocationBadge}</div>
           </div>
@@ -432,8 +455,8 @@ export default function SekarTheme({
       </header>
 
       {/* 2. Atur Pambuka */}
-      <section id="pembuka" className="intro section-pad">
-        <div className="intro-inner">
+      <section id="pembuka" className="intro section-pad" ref={pembukaSectionRef} tabIndex={-1}>
+        <div className="intro-inner" data-reveal="">
           <GununganMark />
           <p className="eyebrow">{data.introEyebrow}</p>
           <h2 className="intro-greeting">{data.introGreeting}</h2>
@@ -447,16 +470,16 @@ export default function SekarTheme({
 
       {/* 3. Profil Mempelai */}
       <section id="couple" className="couple section-pad">
-        <div className="couple-header">
+        <div className="couple-header" data-reveal="">
           <p className="eyebrow">{data.coupleEyebrow}</p>
           <h2>{data.coupleTitle}</h2>
           <p>{data.coupleSubtitle}</p>
         </div>
 
         <div className="couple-grid">
-          <article className="person-card">
+          <article className="person-card" data-reveal="" data-reveal-delay="1">
             <div className="person-arch">
-              <img src={data.bride.photoUrl} alt={data.bride.fullName} />
+              <img src={data.bride.photoUrl} alt={data.bride.fullName} loading="lazy" decoding="async" />
             </div>
             <p className="person-role">Mempelai Wanita</p>
             <h3>{data.bride.fullName}</h3>
@@ -479,9 +502,9 @@ export default function SekarTheme({
             &amp;
           </div>
 
-          <article className="person-card">
+          <article className="person-card" data-reveal="" data-reveal-delay="2">
             <div className="person-arch">
-              <img src={data.groom.photoUrl} alt={data.groom.fullName} />
+              <img src={data.groom.photoUrl} alt={data.groom.fullName} loading="lazy" decoding="async" />
             </div>
             <p className="person-role">Mempelai Pria</p>
             <h3>{data.groom.fullName}</h3>
@@ -505,18 +528,23 @@ export default function SekarTheme({
       {/* 4. Lampahan Tresna */}
       <section id="story" className="story section-pad">
         <div className="story-layout">
-          <div className="story-sticky">
+          <div className="story-sticky" data-reveal="">
             <p className="eyebrow">{data.storyEyebrow}</p>
             <h2>{data.storyTitle}</h2>
             <p>{data.storySubtitle}</p>
             <div className="story-photo">
-              <img src={data.storyFeaturedImageUrl} alt={data.storyFeaturedImageAlt} />
+              <img src={data.storyFeaturedImageUrl} alt={data.storyFeaturedImageAlt} loading="lazy" decoding="async" />
             </div>
           </div>
 
           <div className="story-cards">
-            {data.story.map((item) => (
-              <article key={`${item.year}-${item.title}`} className="story-card">
+            {data.story.map((item, idx) => (
+              <article
+                key={`${item.year}-${item.title}`}
+                className="story-card"
+                data-reveal=""
+                data-reveal-delay={String(Math.min(idx + 1, 5))}
+              >
                 <div className="story-card-head">
                   <span>{item.label ?? "Babak"}</span>
                   <span>{item.year}</span>
@@ -531,15 +559,20 @@ export default function SekarTheme({
 
       {/* 5. Pawiwahan & Pahargyan */}
       <section id="event" className="details section-pad">
-        <div className="details-header">
+        <div className="details-header" data-reveal="">
           <p className="eyebrow">{data.detailsEyebrow}</p>
           <h2>{data.detailsTitle}</h2>
           <p>{data.detailsSubtitle}</p>
         </div>
 
         <div className="events-grid">
-          {data.events.map((eventItem) => (
-            <article key={eventItem.title} className="event-card">
+          {data.events.map((eventItem, idx) => (
+            <article
+              key={eventItem.title}
+              className="event-card"
+              data-reveal=""
+              data-reveal-delay={String(Math.min(idx + 1, 5))}
+            >
               <span className="event-label">{eventItem.label}</span>
               <h3>{eventItem.title}</h3>
               <dl className="event-meta">
@@ -573,7 +606,7 @@ export default function SekarTheme({
 
       {/* 6. Countdown */}
       {showCountdown && (
-      <section className="countdown-section section-pad" aria-label="Hitung Mundur Hari Bahagia">
+      <section className="countdown-section section-pad" aria-label="Hitung Mundur Hari Bahagia" data-reveal="">
         <p className="eyebrow">{data.countdownEyebrow}</p>
         <h2>{data.countdownTitle}</h2>
 
@@ -602,7 +635,7 @@ export default function SekarTheme({
 
       {/* 7. Galeri Kenangan */}
       <section id="gallery" className="gallery section-pad">
-        <div className="gallery-header">
+        <div className="gallery-header" data-reveal="">
           <p className="eyebrow">{data.galleryEyebrow}</p>
           <h2>{data.galleryTitle}</h2>
           <p>{data.gallerySubtitle}</p>
@@ -610,19 +643,24 @@ export default function SekarTheme({
 
         <div className="gallery-grid">
           {data.gallery.slice(0, 4).map((photo, index) => (
-            <figure key={photo.alt} className={`gallery-item-${index + 1}`}>
-              <img src={photo.src} alt={photo.alt} loading="lazy" />
+            <figure
+              key={photo.alt}
+              className={`gallery-item-${index + 1}`}
+              data-reveal=""
+              data-reveal-delay={String(Math.min(index + 1, 4))}
+            >
+              <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
               {photo.caption && <figcaption>{photo.caption}</figcaption>}
             </figure>
           ))}
         </div>
 
-        <p className="gallery-quote">{data.galleryQuote}</p>
+        <p className="gallery-quote" data-reveal="" data-reveal-delay="2">{data.galleryQuote}</p>
       </section>
 
       {/* 8. Tali Asih */}
       {showGift && (
-      <section id="gift" className="gift section-pad">
+      <section id="gift" className="gift section-pad" data-reveal="">
         <div className="gift-layout">
           <div>
             <p className="eyebrow">{data.giftEyebrow}</p>
@@ -630,43 +668,92 @@ export default function SekarTheme({
             <p>{data.giftDescription}</p>
           </div>
 
-          <div className="bank-card">
-            <KawungCorner className="bank-card-kawung" />
-            <p className="bank-name">{data.gift.bankName}</p>
-            <p className="bank-account">{data.gift.accountNumber}</p>
-            <p className="bank-holder">
-              {data.gift.accountHolder.toLowerCase().startsWith("a.n.")
-                ? data.gift.accountHolder
-                : `a.n. ${data.gift.accountHolder}`}
-            </p>
-            <button
-              type="button"
-              className="pusaka-btn pusaka-btn--sogan"
-              onClick={handleCopyAccount}
-            >
-              <span>{copiedAccount ? "Nomor Rekening Tersalin" : "Salin Nomor Rekening"}</span>
-            </button>
-            {(data.gift.giftAddress || data.gift.giftMapsUrl) && (
-              <div style={{ marginTop: "1.25rem", paddingTop: "1rem", borderTop: "1px solid rgba(64, 54, 47, 0.16)" }}>
-                <p className="bank-name" style={{ fontSize: "0.75rem" }}>
-                  Alamat Kirim Kado
+          <div style={{ display: "grid", gap: "1.25rem" }}>
+            {Boolean(
+              (data.gift.bankName?.trim() && data.gift.bankName.trim() !== "-") ||
+                (data.gift.accountNumber?.trim() && data.gift.accountNumber.trim() !== "-"),
+            ) && (() => {
+              const paymentKind = detectGiftPaymentKind(data.gift.bankName);
+              const isEwallet = paymentKind === "ewallet";
+              return (
+                <div className="bank-card">
+                  <KawungCorner className="bank-card-kawung" />
+                  <p
+                    className="bank-name"
+                    style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}
+                  >
+                    <GiftProviderLogo providerName={data.gift.bankName} />
+                    <span>
+                      {data.gift.bankName} · {isEwallet ? "E-Wallet" : "Transfer Bank"}
+                    </span>
+                  </p>
+                  <p className="bank-account">{data.gift.accountNumber}</p>
+                  <p className="bank-holder">
+                    {data.gift.accountHolder.toLowerCase().startsWith("a.n.")
+                      ? data.gift.accountHolder
+                      : `a.n. ${data.gift.accountHolder}`}
+                  </p>
+                  <button
+                    type="button"
+                    className="pusaka-btn pusaka-btn--sogan"
+                    onClick={handleCopyAccount}
+                  >
+                    <span>
+                      {copiedAccount
+                        ? isEwallet
+                          ? "Nomor E-Wallet Tersalin"
+                          : "Nomor Rekening Tersalin"
+                        : isEwallet
+                          ? "Salin Nomor E-Wallet"
+                          : "Salin Nomor Rekening"}
+                    </span>
+                  </button>
+                </div>
+              );
+            })()}
+
+            {(data.gift.giftAddress?.trim() || data.gift.giftMapsUrl?.trim()) && (
+              <div className="bank-card">
+                <KawungCorner className="bank-card-kawung" />
+                <p
+                  className="bank-name"
+                  style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}
+                >
+                  <GiftBoxIcon />
+                  <span>Kirim Kado Fisik</span>
                 </p>
-                {data.gift.giftAddress && (
+                {data.gift.accountHolder?.trim() && data.gift.accountHolder.trim() !== "-" && (
                   <p className="bank-holder" style={{ marginTop: "0.35rem" }}>
+                    Penerima: {data.gift.accountHolder}
+                  </p>
+                )}
+                {data.gift.giftAddress?.trim() && (
+                  <p className="bank-holder" style={{ marginTop: "0.35rem", lineHeight: 1.6 }}>
                     {data.gift.giftAddress}
                   </p>
                 )}
-                {data.gift.giftMapsUrl && (
-                  <a
-                    href={data.gift.giftMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="pusaka-btn pusaka-btn--sogan"
-                    style={{ display: "inline-flex", marginTop: "0.65rem", textDecoration: "none" }}
-                  >
-                    <span>Buka Google Maps</span>
-                  </a>
-                )}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.65rem", marginTop: "0.85rem" }}>
+                  {data.gift.giftAddress?.trim() && (
+                    <button
+                      type="button"
+                      className="pusaka-btn pusaka-btn--sogan"
+                      onClick={handleCopyAddress}
+                    >
+                      <span>{copiedAddress ? "Alamat Tersalin" : "Salin Alamat"}</span>
+                    </button>
+                  )}
+                  {data.gift.giftMapsUrl?.trim() && (
+                    <a
+                      href={data.gift.giftMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="pusaka-btn pusaka-btn--sogan"
+                      style={{ display: "inline-flex", textDecoration: "none" }}
+                    >
+                      <span>Buka Google Maps</span>
+                    </a>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -835,10 +922,10 @@ export default function SekarTheme({
 
       {/* 11. Matur Nuwun & Footer */}
       <footer className="closing">
-        <img className="closing-bg" src={data.closingImageUrl ?? data.heroImageUrl} alt="" aria-hidden="true" />
+        <img className="closing-bg" src={data.closingImageUrl ?? data.heroImageUrl} alt="" aria-hidden="true" loading="lazy" decoding="async" />
         <div className="closing-overlay" aria-hidden="true" />
 
-        <div className="closing-content">
+        <div className="closing-content" data-reveal="">
           <p className="eyebrow">{data.closingEyebrow}</p>
           <h2>{data.closingTitle}</h2>
           <p className="closing-names">

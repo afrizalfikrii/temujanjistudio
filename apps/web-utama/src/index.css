@@ -464,10 +464,11 @@ h2 em {
 .about h2,
 .faq h2 {
   color: var(--ink);
-  font-size: clamp(42px, 10vw, 68px);
+  font-size: clamp(32px, 8.5vw, 68px);
   letter-spacing: -0.025em;
   line-height: 1.02;
   margin-top: 18px;
+  overflow-wrap: break-word;
 }
 
 .section-heading > p:last-child {
@@ -1015,6 +1016,14 @@ a.template-art {
 .faq {
   display: grid;
   gap: 50px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.faq-intro,
+.accordion,
+.faq-item {
+  max-width: 100%;
+  min-width: 0;
 }
 
 .faq-intro > p:not(.eyebrow) {
@@ -1035,12 +1044,17 @@ a.template-art {
   font-family: "Italiana", serif;
   font-size: 19px;
   justify-content: space-between;
+  max-width: 100%;
+  min-width: 0;
   padding: 24px 0;
   text-align: left;
   width: 100%;
 }
 
 .faq-item button span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding-right: 20px;
 }
 
@@ -1380,4 +1394,134 @@ footer {
     margin-right: auto;
     max-width: 1240px;
   }
+}
+
+/* ================================
+   Editorial Animations & Polish
+   ================================ */
+@keyframes heroFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes heroImageReveal {
+  from {
+    opacity: 0;
+    transform: scale(1.045);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes softAlertIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-copy > * {
+  animation: heroFadeUp 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-copy > *:nth-child(1) {
+  animation-delay: 40ms;
+}
+.hero-copy > *:nth-child(2) {
+  animation-delay: 110ms;
+}
+.hero-copy > *:nth-child(3) {
+  animation-delay: 180ms;
+}
+.hero-copy > *:nth-child(4) {
+  animation-delay: 250ms;
+}
+.hero-copy > *:nth-child(5) {
+  animation-delay: 320ms;
+}
+
+.image-frame {
+  background: var(--beige);
+}
+
+.hero-visual .image-frame img {
+  animation: heroImageReveal 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.floating-card-top {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.about-visual {
+  background: var(--beige);
+}
+
+.js-reveal-ready [data-reveal] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 540ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.js-reveal-ready [data-reveal].is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+  will-change: auto;
+}
+
+.price-card {
+  transition:
+    border-color 260ms ease,
+    box-shadow 260ms ease,
+    transform 260ms ease;
+}
+
+.price-card:hover {
+  border-color: rgba(64, 54, 47, 0.42);
+  box-shadow: 0 14px 36px rgba(40, 35, 31, 0.08);
+}
+
+.step {
+  transition: border-color 220ms ease;
+}
+
+.step:hover {
+  border-color: rgba(200, 178, 141, 0.5);
+}
+
+.text-link {
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.text-link:hover {
+  opacity: 0.78;
+}
+
+[role="alert"],
+[role="status"] {
+  animation: softAlertIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }

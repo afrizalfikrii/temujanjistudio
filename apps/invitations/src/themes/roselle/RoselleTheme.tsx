@@ -1,5 +1,14 @@
-import { FormEvent, Fragment, useState } from "react";
-import { ArrowIcon, copyToClipboard, getGuestNameFromUrl, useCountdown } from "@temu-janji/shared";
+import { FormEvent, Fragment, useRef, useState } from "react";
+import {
+  ArrowIcon,
+  GiftBoxIcon,
+  GiftProviderLogo,
+  copyToClipboard,
+  detectGiftPaymentKind,
+  getGuestNameFromUrl,
+  useCountdown,
+  useRevealOnScroll,
+} from "@temu-janji/shared";
 import type { RoselleDemoData } from "../../data/demos/roselle";
 import {
   useInvitationSubmissions,
@@ -68,7 +77,15 @@ export default function RoselleTheme({
   onSubmitRsvp,
   onSubmitWish,
 }: { data: RoselleDemoData } & InvitationSubmitCallbacks) {
+  const themeRootRef = useRef<HTMLDivElement | null>(null);
+  const introSectionRef = useRef<HTMLElement | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedAddress, setCopiedAddress] = useState(false);
+
+  useRevealOnScroll({
+    containerRef: themeRootRef,
+    enabled: true,
+  });
   const [rsvpSent, setRsvpSent] = useState(false);
   const [wishes, setWishes] = useState(data.initialWishes);
   const showCountdown = data.features?.showCountdown ?? true;
@@ -87,7 +104,8 @@ export default function RoselleTheme({
   } = useInvitationSubmissions({ onSubmitRsvp, onSubmitWish });
 
   const openInvitation = () => {
-    document.querySelector("#introduction")?.scrollIntoView({
+    introSectionRef.current?.focus({ preventScroll: true });
+    introSectionRef.current?.scrollIntoView({
       behavior: "smooth",
     });
   };
@@ -98,6 +116,16 @@ export default function RoselleTheme({
     if (ok) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
+    }
+  };
+
+  const handleCopyAddress = async () => {
+    const addr = data.gift.giftAddress?.trim();
+    if (!addr) return;
+    const ok = await copyToClipboard(addr);
+    if (ok) {
+      setCopiedAddress(true);
+      window.setTimeout(() => setCopiedAddress(false), 1800);
     }
   };
 
@@ -134,10 +162,10 @@ export default function RoselleTheme({
   const chapterTwo = data.story[1];
 
   return (
-    <div className="theme-roselle">
+    <div className="theme-roselle" ref={themeRootRef}>
       <main>
         <section className="hero" id="home">
-          <img src={data.heroImageUrl} alt={data.heroImageAlt} />
+          <img src={data.heroImageUrl} alt={data.heroImageAlt} fetchPriority="high" decoding="async" />
           <div className="hero-shade" />
           <div className="hero-mark">{data.heroMark}</div>
           <div className="hero-copy">
@@ -172,12 +200,12 @@ export default function RoselleTheme({
           </button>
         </section>
 
-        <section className="intro section" id="introduction">
-          <div className="intro-date" aria-hidden="true">
+        <section className="intro section" id="introduction" ref={introSectionRef} tabIndex={-1}>
+          <div className="intro-date" aria-hidden="true" data-reveal="">
             <span>{data.introDayNumber}</span>
             <small>{data.introMonthYear}</small>
           </div>
-          <div className="intro-copy">
+          <div className="intro-copy" data-reveal="" data-reveal-delay="1">
             <SectionLabel>{data.introEyebrow}</SectionLabel>
             <h2>{data.introTitle}</h2>
             <p>{data.introMessage}</p>
@@ -186,7 +214,7 @@ export default function RoselleTheme({
         </section>
 
         <section className="couple section">
-          <header className="editorial-heading">
+          <header className="editorial-heading" data-reveal="">
             <SectionLabel>{data.coupleEyebrow}</SectionLabel>
             <h2>
               {data.coupleHeadingLine1}
@@ -195,9 +223,9 @@ export default function RoselleTheme({
             </h2>
           </header>
           <div className="couple-layout">
-            <article className="person bride">
+            <article className="person bride" data-reveal="" data-reveal-delay="1">
               <div className="portrait-wrap">
-                <img src={data.bride.photoUrl} alt={`Potret ${data.bride.shortName}`} />
+                <img src={data.bride.photoUrl} alt={`Potret ${data.bride.shortName}`} loading="lazy" decoding="async" />
                 <span className="image-index">01 — Bride</span>
               </div>
               <div className="person-copy">
@@ -214,9 +242,9 @@ export default function RoselleTheme({
             <div className="ampersand" aria-hidden="true">
               &amp;
             </div>
-            <article className="person groom">
+            <article className="person groom" data-reveal="" data-reveal-delay="2">
               <div className="portrait-wrap">
-                <img src={data.groom.photoUrl} alt={`Potret ${data.groom.shortName}`} />
+                <img src={data.groom.photoUrl} alt={`Potret ${data.groom.shortName}`} loading="lazy" decoding="async" />
                 <span className="image-index">02 — Groom</span>
               </div>
               <div className="person-copy">
@@ -234,7 +262,7 @@ export default function RoselleTheme({
         </section>
 
         <section className="story section">
-          <header className="story-heading">
+          <header className="story-heading" data-reveal="">
             <SectionLabel>{data.storyEyebrow}</SectionLabel>
             <h2>
               {data.storyTitleLine1}
@@ -244,11 +272,13 @@ export default function RoselleTheme({
             <p>{data.storySubtitle}</p>
           </header>
           {chapterOne && (
-            <div className="story-chapter chapter-one">
+            <div className="story-chapter chapter-one" data-reveal="" data-reveal-delay="1">
               {chapterOne.photoUrl && (
                 <img
                   src={chapterOne.photoUrl}
                   alt={`Kisah pertemuan ${data.groom.shortName} dan ${data.bride.shortName}`}
+                  loading="lazy"
+                  decoding="async"
                 />
               )}
               <div>
@@ -260,7 +290,7 @@ export default function RoselleTheme({
             </div>
           )}
           {chapterTwo && (
-            <div className="story-chapter chapter-two">
+            <div className="story-chapter chapter-two" data-reveal="" data-reveal-delay="2">
               <div>
                 <span className="story-number">{chapterTwo.label ?? "II"}</span>
                 <time>{chapterTwo.year}</time>
@@ -271,11 +301,13 @@ export default function RoselleTheme({
                 <img
                   src={chapterTwo.photoUrl}
                   alt={`Perjalanan cinta ${data.groom.shortName} dan ${data.bride.shortName}`}
+                  loading="lazy"
+                  decoding="async"
                 />
               )}
             </div>
           )}
-          <div className="story-finale">
+          <div className="story-finale" data-reveal="" data-reveal-delay="3">
             <span>III</span>
             <p>{data.storyFinaleLocationDate}</p>
             <h3>{data.storyFinaleQuote}</h3>
@@ -283,7 +315,7 @@ export default function RoselleTheme({
         </section>
 
         <section className="details section" id="details">
-          <header>
+          <header data-reveal="">
             <SectionLabel>{data.detailsEyebrow}</SectionLabel>
             <h2>
               {data.detailsTitleLine1}
@@ -296,6 +328,8 @@ export default function RoselleTheme({
               <article
                 className={index === 1 ? "reception" : undefined}
                 key={`${eventItem.label}-${index}`}
+                data-reveal=""
+                data-reveal-delay={String(Math.min(index + 1, 5))}
               >
                 <span className="event-number">0{index + 1}</span>
                 <p className="script">{eventItem.label}</p>
@@ -313,7 +347,7 @@ export default function RoselleTheme({
         </section>
 
         {showCountdown && (
-        <section className="countdown section">
+        <section className="countdown section" data-reveal="">
           <SectionLabel>{data.countdownEyebrow}</SectionLabel>
           <h2>
             {data.countdownTitleLead} <i>{data.countdownTitleEmphasis}</i>
@@ -324,7 +358,7 @@ export default function RoselleTheme({
         )}
 
         <section className="gallery section">
-          <header>
+          <header data-reveal="">
             <SectionLabel>{data.galleryEyebrow}</SectionLabel>
             <h2>
               {data.galleryTitleLine1}
@@ -334,31 +368,31 @@ export default function RoselleTheme({
           </header>
           <div className="gallery-grid">
             {data.gallery[0] && (
-              <figure className="gallery-main">
-                <img src={data.gallery[0].src} alt={data.gallery[0].alt} />
+              <figure className="gallery-main" data-reveal="" data-reveal-delay="1">
+                <img src={data.gallery[0].src} alt={data.gallery[0].alt} loading="lazy" decoding="async" />
                 {data.gallery[0].caption && (
                   <figcaption>{data.gallery[0].caption}</figcaption>
                 )}
               </figure>
             )}
             {data.gallery[1] && (
-              <figure className="gallery-tall">
-                <img src={data.gallery[1].src} alt={data.gallery[1].alt} />
+              <figure className="gallery-tall" data-reveal="" data-reveal-delay="2">
+                <img src={data.gallery[1].src} alt={data.gallery[1].alt} loading="lazy" decoding="async" />
               </figure>
             )}
-            <p className="gallery-quote">
+            <p className="gallery-quote" data-reveal="" data-reveal-delay="2">
               {data.galleryQuoteLine1}
               <br />
               {data.galleryQuoteLine2}
             </p>
             {data.gallery[2] && (
-              <figure className="gallery-small">
-                <img src={data.gallery[2].src} alt={data.gallery[2].alt} />
+              <figure className="gallery-small" data-reveal="" data-reveal-delay="3">
+                <img src={data.gallery[2].src} alt={data.gallery[2].alt} loading="lazy" decoding="async" />
               </figure>
             )}
             {data.gallery[3] && (
-              <figure className="gallery-wide">
-                <img src={data.gallery[3].src} alt={data.gallery[3].alt} />
+              <figure className="gallery-wide" data-reveal="" data-reveal-delay="4">
+                <img src={data.gallery[3].src} alt={data.gallery[3].alt} loading="lazy" decoding="async" />
                 {data.gallery[3].caption && (
                   <figcaption>{data.gallery[3].caption}</figcaption>
                 )}
@@ -369,7 +403,7 @@ export default function RoselleTheme({
 
         {showGift && (
         <section className="gift section">
-          <div className="gift-intro">
+          <div className="gift-intro" data-reveal="">
             <SectionLabel>{data.giftEyebrow}</SectionLabel>
             <h2>
               {data.giftTitleLine1}
@@ -378,28 +412,66 @@ export default function RoselleTheme({
             </h2>
             <p>{data.giftDescription}</p>
           </div>
-          <div className="bank-detail">
-            <span className="bank-name">{data.gift.bankName}</span>
-            <p>Nomor Rekening</p>
-            <strong>{data.gift.accountNumber}</strong>
-            <p>{data.gift.accountHolder}</p>
-            <button type="button" onClick={handleCopyAccount}>
-              {copied ? "Nomor berhasil disalin" : "Salin nomor rekening"}
-            </button>
-            {(data.gift.giftAddress || data.gift.giftMapsUrl) && (
-              <div style={{ marginTop: "1.25rem", paddingTop: "1rem", borderTop: "1px solid rgba(64, 54, 47, 0.16)" }}>
-                <p>Alamat Kirim Kado</p>
-                {data.gift.giftAddress && <p>{data.gift.giftAddress}</p>}
-                {data.gift.giftMapsUrl && (
-                  <a
-                    href={data.gift.giftMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ display: "inline-block", marginTop: "0.5rem", textDecoration: "underline", color: "inherit" }}
+          <div style={{ display: "grid", gap: "1.25rem" }} data-reveal="" data-reveal-delay="1">
+            {Boolean(
+              (data.gift.bankName?.trim() && data.gift.bankName.trim() !== "-") ||
+                (data.gift.accountNumber?.trim() && data.gift.accountNumber.trim() !== "-"),
+            ) && (() => {
+              const paymentKind = detectGiftPaymentKind(data.gift.bankName);
+              const isEwallet = paymentKind === "ewallet";
+              return (
+                <div className="bank-detail">
+                  <span
+                    className="bank-name"
+                    style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}
                   >
-                    Buka Google Maps
-                  </a>
+                    <GiftProviderLogo providerName={data.gift.bankName} />
+                    <span>{data.gift.bankName}</span>
+                  </span>
+                  <p>{isEwallet ? "Nomor E-Wallet" : "Nomor Rekening · Transfer Bank"}</p>
+                  <strong>{data.gift.accountNumber}</strong>
+                  <p>{data.gift.accountHolder}</p>
+                  <button type="button" onClick={handleCopyAccount}>
+                    {copied
+                      ? "Berhasil disalin"
+                      : isEwallet
+                        ? "Salin nomor e-wallet"
+                        : "Salin nomor rekening"}
+                  </button>
+                </div>
+              );
+            })()}
+
+            {(data.gift.giftAddress?.trim() || data.gift.giftMapsUrl?.trim()) && (
+              <div className="bank-detail">
+                <span
+                  className="bank-name"
+                  style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}
+                >
+                  <GiftBoxIcon />
+                  <span>Kirim Kado Fisik</span>
+                </span>
+                {data.gift.accountHolder?.trim() && data.gift.accountHolder.trim() !== "-" && (
+                  <p>Penerima: {data.gift.accountHolder}</p>
                 )}
+                {data.gift.giftAddress?.trim() && <p>{data.gift.giftAddress}</p>}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "0.75rem" }}>
+                  {data.gift.giftAddress?.trim() && (
+                    <button type="button" onClick={handleCopyAddress}>
+                      {copiedAddress ? "Alamat disalin" : "Salin alamat"}
+                    </button>
+                  )}
+                  {data.gift.giftMapsUrl?.trim() && (
+                    <a
+                      href={data.gift.giftMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: "inline-flex", alignItems: "center", textDecoration: "underline", color: "inherit" }}
+                    >
+                      Buka Google Maps
+                    </a>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -408,7 +480,7 @@ export default function RoselleTheme({
 
         {showRsvp && (
         <section className="rsvp section">
-          <div className="rsvp-heading">
+          <div className="rsvp-heading" data-reveal="">
             <SectionLabel>{data.rsvpEyebrow}</SectionLabel>
             <h2>
               {data.rsvpTitleLine1}
@@ -471,7 +543,7 @@ export default function RoselleTheme({
 
         {showWishes && (
         <section className="wishes section">
-          <div className="wishes-head">
+          <div className="wishes-head" data-reveal="">
             <div>
               <SectionLabel>{data.wishesEyebrow}</SectionLabel>
               <h2>{data.wishesTitle}</h2>
@@ -512,9 +584,9 @@ export default function RoselleTheme({
         )}
 
         <section className="closing">
-          <img src={data.closingImageUrl ?? data.heroImageUrl} alt="" />
+          <img src={data.closingImageUrl ?? data.heroImageUrl} alt="" loading="lazy" decoding="async" />
           <div className="closing-overlay" />
-          <div className="closing-copy">
+          <div className="closing-copy" data-reveal="">
             <SectionLabel>{data.closingEyebrow}</SectionLabel>
             <p>{data.closingMessage}</p>
             <h2>
