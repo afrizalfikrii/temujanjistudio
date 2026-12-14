@@ -8,6 +8,14 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
+      "@temu-janji/shared": path.resolve(
+        import.meta.dirname,
+        "../../packages/shared/src/index.ts",
+      ),
+      "@invitations": path.resolve(
+        import.meta.dirname,
+        "../../apps/invitations/src",
+      ),
     },
   },
   server: {

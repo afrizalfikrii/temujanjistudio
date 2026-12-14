@@ -129,6 +129,13 @@ interface ResolvedDemoRoute {
   activeMeta: ThemeRouteMeta | null;
   invitationSlug: string | null;
   redirectUrl: string | null;
+  externalRedirectUrl: string | null;
+}
+
+function getCanonicalShortOrigin(): string {
+  const configured = import.meta.env.VITE_WEB_UTAMA_URL?.trim();
+  if (configured) return configured.replace(/\/+$/, "");
+  return "https://temujanjistudio.vercel.app";
 }
 
 function isPublicSlug(value: string): value is PublicThemeSlug {
@@ -151,6 +158,7 @@ function resolveDemoRoute(): ResolvedDemoRoute {
         activeMeta: PUBLIC_SLUG_MAP[queryDemo],
         invitationSlug: null,
         redirectUrl: null,
+        externalRedirectUrl: null,
       };
     }
     if (isLegacyId(queryDemo)) {
@@ -160,49 +168,57 @@ function resolveDemoRoute(): ResolvedDemoRoute {
         activeMeta: PUBLIC_SLUG_MAP[targetSlug],
         invitationSlug: null,
         redirectUrl: `${window.location.pathname}?${params.toString()}${window.location.hash}`,
+        externalRedirectUrl: null,
       };
     }
   }
 
   if (segments.length === 1) {
-    const [themePart] = segments;
-    if (isPublicSlug(themePart)) {
+    const [singlePart] = segments;
+    if (isPublicSlug(singlePart)) {
       return {
-        activeMeta: PUBLIC_SLUG_MAP[themePart],
+        activeMeta: PUBLIC_SLUG_MAP[singlePart],
         invitationSlug: null,
         redirectUrl: null,
+        externalRedirectUrl: null,
       };
     }
-    if (isLegacyId(themePart)) {
-      const targetSlug = LEGACY_TO_PUBLIC[themePart];
+    if (isLegacyId(singlePart)) {
+      const targetSlug = LEGACY_TO_PUBLIC[singlePart];
       return {
         activeMeta: PUBLIC_SLUG_MAP[targetSlug],
         invitationSlug: null,
         redirectUrl: `/${targetSlug}${window.location.search}${window.location.hash}`,
+        externalRedirectUrl: null,
       };
     }
+    // Short slug undangan langsung (misal /andi-sinta) -> muat tanpa nama tema
+    return {
+      activeMeta: null,
+      invitationSlug: singlePart,
+      redirectUrl: null,
+      externalRedirectUrl: null,
+    };
   }
 
   if (segments.length === 2) {
     const [themePart, invitationSlug] = segments;
-    if (isPublicSlug(themePart)) {
+    if (isPublicSlug(themePart) || isLegacyId(themePart)) {
       return {
-        activeMeta: PUBLIC_SLUG_MAP[themePart],
+        activeMeta: null,
         invitationSlug,
         redirectUrl: null,
-      };
-    }
-    if (isLegacyId(themePart)) {
-      const targetSlug = LEGACY_TO_PUBLIC[themePart];
-      return {
-        activeMeta: PUBLIC_SLUG_MAP[targetSlug],
-        invitationSlug,
-        redirectUrl: `/${targetSlug}/${invitationSlug}${window.location.search}${window.location.hash}`,
+        externalRedirectUrl: `${getCanonicalShortOrigin()}/${invitationSlug}${window.location.search}${window.location.hash}`,
       };
     }
   }
 
-  return { activeMeta: null, invitationSlug: null, redirectUrl: null };
+  return {
+    activeMeta: null,
+    invitationSlug: null,
+    redirectUrl: null,
+    externalRedirectUrl: null,
+  };
 }
 
 function upsertHeadLink(rel: string, href: string) {
@@ -228,7 +244,7 @@ function upsertMetaTag(name: string, content: string) {
 type PublicLoadState =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "ready"; data: AnyAdaptedThemeData }
+  | { status: "ready"; meta: ThemeRouteMeta; data: AnyAdaptedThemeData }
   | { status: "not_found" }
   | { status: "error"; message: string };
 
@@ -338,18 +354,26 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (route.externalRedirectUrl) {
+      window.location.replace(route.externalRedirectUrl);
+      return;
+    }
+
     if (route.redirectUrl) {
       window.history.replaceState({}, "", route.redirectUrl);
     }
 
-    const activeMeta = route.activeMeta;
-    const isDynamic = Boolean(activeMeta && route.invitationSlug);
-    const canonicalPath = activeMeta
-      ? isDynamic
-        ? `${activeMeta.demoPath}/${route.invitationSlug}`
-        : activeMeta.demoPath
-      : "/";
-    const canonicalUrl = `${window.location.origin}${canonicalPath}`;
+    const activeMeta =
+      publicState.status === "ready" ? publicState.meta : route.activeMeta;
+    const isDynamic = Boolean(route.invitationSlug);
+    const canonicalPath = isDynamic
+      ? `/${route.invitationSlug}`
+      : activeMeta
+        ? activeMeta.demoPath
+        : "/";
+    const canonicalUrl = isDynamic
+      ? `${getCanonicalShortOrigin()}${canonicalPath}`
+      : `${window.location.origin}${canonicalPath}`;
 
     if (activeMeta && !isDynamic) {
       document.title = activeMeta.title;
@@ -375,10 +399,9 @@ export default function App() {
   }, [route, publicState]);
 
   useEffect(() => {
-    const activeMeta = route.activeMeta;
     const invitationSlug = route.invitationSlug;
 
-    if (!activeMeta || !invitationSlug) {
+    if (route.externalRedirectUrl || !invitationSlug) {
       setPublicState({ status: "idle" });
       return;
     }
@@ -389,16 +412,23 @@ export default function App() {
     void (async () => {
       try {
         const result = await fetchPublicInvitation(
-          activeMeta.publicSlug,
+          route.activeMeta?.publicSlug ?? null,
           invitationSlug,
           controller.signal,
         );
         if (controller.signal.aborted) return;
 
         if (result.status === "ok") {
+          const resolvedSlug = result.data.template_slug as PublicThemeSlug;
+          const resolvedMeta = PUBLIC_SLUG_MAP[resolvedSlug] ?? route.activeMeta;
+          if (!resolvedMeta) {
+            setPublicState({ status: "not_found" });
+            return;
+          }
           setPublicState({
             status: "ready",
-            data: adaptInvitationByTheme(activeMeta.id, result.data),
+            meta: resolvedMeta,
+            data: adaptInvitationByTheme(resolvedMeta.id, result.data),
           });
         } else if (result.status === "not_found") {
           setPublicState({ status: "not_found" });
@@ -427,9 +457,9 @@ export default function App() {
 
   const activeSlug = route.activeMeta?.id ?? null;
 
-  if (route.activeMeta && route.invitationSlug) {
+  if (route.invitationSlug) {
     if (publicState.status === "loading" || publicState.status === "idle") {
-      return <PublicInvitationLoadingScreen themeLabel={route.activeMeta.name} />;
+      return <PublicInvitationLoadingScreen themeLabel={route.activeMeta?.name} />;
     }
 
     if (publicState.status === "not_found") {
@@ -451,6 +481,8 @@ export default function App() {
       );
     }
 
+    const resolvedMeta = publicState.meta;
+
     const submitProps = {
       onSubmitRsvp: async (payload: {
         guestName: string;
@@ -458,21 +490,21 @@ export default function App() {
         guestCount: number;
       }) => {
         await submitPublicRsvp({
-          template: route.activeMeta!.publicSlug,
+          template: resolvedMeta.publicSlug,
           slug: route.invitationSlug!,
           ...payload,
         });
       },
       onSubmitWish: async (payload: { guestName: string; message: string }) =>
         submitPublicWish({
-          template: route.activeMeta!.publicSlug,
+          template: resolvedMeta.publicSlug,
           slug: route.invitationSlug!,
           ...payload,
         }),
     };
 
     const renderDynamicTheme = () => {
-      switch (route.activeMeta!.id) {
+      switch (resolvedMeta.id) {
         case "modern-classic":
           return (
             <ModernClassicTheme
@@ -519,7 +551,7 @@ export default function App() {
     };
 
     return (
-      <Suspense fallback={<PublicInvitationLoadingScreen themeLabel={route.activeMeta.name} />}>
+      <Suspense fallback={<PublicInvitationLoadingScreen themeLabel={resolvedMeta.name} />}>
         {renderDynamicTheme()}
       </Suspense>
     );

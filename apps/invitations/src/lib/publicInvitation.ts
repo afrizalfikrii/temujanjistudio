@@ -23,7 +23,11 @@ export interface PublicEvent {
   additional_info: string | null;
 }
 
-import type { InvitationFeatures } from "@temu-janji/shared";
+import type {
+  FamilyInfoContent,
+  InvitationExtrasContent,
+  InvitationFeatures,
+} from "@temu-janji/shared";
 
 export interface PublicGift {
   bank_name?: string;
@@ -48,10 +52,13 @@ export interface PublicContent {
   features?: InvitationFeatures;
   gift?: PublicGift | null;
   story_items?: PublicStoryItem[] | null;
+  family_info?: FamilyInfoContent | null;
+  extras?: InvitationExtrasContent | null;
 }
 
 export interface PublicGalleryPhoto {
   url: string;
+  thumb_url?: string;
   caption: string | null;
   alt_text: string | null;
   display_order: number;
@@ -88,7 +95,7 @@ interface EdgeResponseBody {
 }
 
 export async function fetchPublicInvitation(
-  templateSlug: string,
+  templateSlug: string | null,
   invitationSlug: string,
   signal?: AbortSignal,
 ): Promise<PublicInvitationResult> {
@@ -102,7 +109,11 @@ export async function fetchPublicInvitation(
     };
   }
 
-  const endpoint = `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/public-invitation?template=${encodeURIComponent(templateSlug)}&slug=${encodeURIComponent(invitationSlug)}`;
+  const query = new URLSearchParams({ slug: invitationSlug });
+  if (templateSlug && templateSlug.trim()) {
+    query.set("template", templateSlug.trim());
+  }
+  const endpoint = `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/public-invitation?${query.toString()}`;
 
   try {
     const response = await fetch(endpoint, {

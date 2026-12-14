@@ -196,12 +196,40 @@ export const RESERVED_INVITATION_SLUGS: readonly string[] = [
   ...TEMPLATE_SLUGS,
   "studio",
   "form",
+  "kelola",
   "admin",
   "api",
   "login",
   "assets",
   "demo",
 ];
+
+export const PUBLIC_SITE_ORIGIN = "https://temujanjistudio.vercel.app";
+
+export function getPublicSiteBaseUrl(): string {
+  const configured = import.meta.env.VITE_PUBLIC_SITE_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+  if (
+    typeof window !== "undefined" &&
+    (window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1")
+  ) {
+    return window.location.origin;
+  }
+  return PUBLIC_SITE_ORIGIN;
+}
+
+export function buildPublicInvitationUrl(
+  invitationSlug: string,
+  guestName?: string | null,
+): string {
+  const cleanSlug = invitationSlug.trim().replace(/^\/+|\/+$/g, "");
+  const base = `${getPublicSiteBaseUrl()}/${cleanSlug}`;
+  const trimmedGuest = guestName?.trim();
+  return trimmedGuest ? `${base}?to=${encodeURIComponent(trimmedGuest)}` : base;
+}
 
 const INVITATION_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

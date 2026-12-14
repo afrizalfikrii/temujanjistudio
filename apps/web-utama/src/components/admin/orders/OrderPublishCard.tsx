@@ -3,6 +3,7 @@ import { getCoupleByOrderId } from "../../../lib/customers";
 import { publishOrder, updateInvitationSlug } from "../../../lib/orders";
 import {
   buildInvitationSlugSuggestion,
+  buildPublicInvitationUrl,
   validateInvitationSlug,
   type OrderRecord,
 } from "../../../types/order";
@@ -59,21 +60,11 @@ export function OrderPublishCard({ order, onOrderUpdated }: OrderPublishCardProp
   const savedSlug = order.invitation_slug;
   const trimmedInput = slugInput.trim();
   const slugDirty = trimmedInput !== (savedSlug ?? "");
-  const publicPath = savedSlug ? `/${order.template_slug}/${savedSlug}` : null;
-  const invitationsBaseUrl = (
-    import.meta.env.VITE_INVITATIONS_URL?.trim() ||
-    (import.meta.env.DEV ? "http://localhost:5174" : "")
-  ).replace(/\/+$/, "");
-  const basePublicUrl = publicPath
-    ? invitationsBaseUrl
-      ? `${invitationsBaseUrl}${publicPath}`
-      : publicPath
-    : null;
+  const publicPath = savedSlug ? `/${savedSlug}` : null;
+  const basePublicUrl = savedSlug ? buildPublicInvitationUrl(savedSlug) : null;
   const trimmedGuest = guestNameInput.trim();
-  const publicUrl = basePublicUrl
-    ? trimmedGuest
-      ? `${basePublicUrl}?to=${encodeURIComponent(trimmedGuest)}`
-      : basePublicUrl
+  const publicUrl = savedSlug
+    ? buildPublicInvitationUrl(savedSlug, trimmedGuest)
     : null;
 
   const handleCopyPublicLink = async () => {

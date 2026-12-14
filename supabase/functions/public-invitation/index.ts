@@ -38,6 +38,7 @@ const RESERVED_SLUGS = new Set([
   ...ALLOWED_TEMPLATES,
   "studio",
   "form",
+  "kelola",
   "admin",
   "api",
   "login",
@@ -162,6 +163,8 @@ function notFoundResponse(corsHeaders: Record<string, string>): Response {
 
 interface GalleryDbRow {
   storage_path: string;
+  display_path: string | null;
+  thumb_path: string | null;
   caption: string | null;
   alt_text: string | null;
   display_order: number;
@@ -214,7 +217,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const slug = (url.searchParams.get("slug") ?? "").trim().toLowerCase();
 
   if (
-    !ALLOWED_TEMPLATES.has(template) ||
+    (template && !ALLOWED_TEMPLATES.has(template)) ||
     slug.length < 3 ||
     slug.length > 60 ||
     !SLUG_PATTERN.test(slug) ||
@@ -227,15 +230,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  // Hanya baca pesanan berstatus published dengan template & slug persis.
+  // Hanya baca pesanan berstatus published dengan slug persis (dan template jika disertakan).
   // Jangan pernah memilih kolom sensitif seperti customer_whatsapp, internal_notes, atau order_code.
-  const { data: orderRow, error: orderErr } = await adminClient
+  let orderQuery = adminClient
     .from("orders")
     .select("id, template_slug, invitation_slug")
-    .eq("template_slug", template)
     .eq("invitation_slug", slug)
-    .eq("order_status", "published")
-    .maybeSingle();
+    .eq("order_status", "published");
+
+  if (template) {
+    orderQuery = orderQuery.eq("template_slug", template);
+  }
+
+  const { data: orderRow, error: orderErr } = await orderQuery.maybeSingle();
 
   if (orderErr) {
     return jsonResponse(
@@ -272,7 +279,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .maybeSingle(),
     adminClient
       .from("galleries")
-      .select("storage_path, caption, alt_text, display_order, is_cover, photo_role")
+      .select("storage_path, display_path, thumb_path, caption, alt_text, display_order, is_cover, photo_role")
       .eq("order_id", orderRow.id)
       .order("is_cover", { ascending: false })
       .order("display_order", { ascending: true })
@@ -312,6 +319,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   let galleryOutput: Array<{
     url: string;
+    thumb_url: string;
     caption: string | null;
     alt_text: string | null;
     display_order: number;
@@ -320,18 +328,51 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }> = [];
 
   if (scopedGalleryRows.length > 0) {
-    const paths = scopedGalleryRows.map((row) => row.storage_path);
+    // Hanya tanda tangani versi Display dan Thumbnail (file Original tetap privat bila Display tersedia)
+    const pathsToSign = Array.from(
+      new Set(
+        scopedGalleryRows.flatMap((row) => {
+          const displayTarget =
+            row.display_path && row.display_path.startsWith(expectedPrefix)
+              ? row.display_path
+              : row.storage_path;
+          const thumbTarget =
+            row.thumb_path && row.thumb_path.startsWith(expectedPrefix)
+              ? row.thumb_path
+              : displayTarget;
+          return [displayTarget, thumbTarget];
+        }),
+      ),
+    );
+
     const { data: signedList, error: signErr } = await adminClient.storage
       .from(GALLERY_BUCKET)
-      .createSignedUrls(paths, SIGNED_URL_TTL_SECONDS);
+      .createSignedUrls(pathsToSign, SIGNED_URL_TTL_SECONDS);
 
     if (!signErr && signedList) {
+      const signedMap = new Map<string, string>();
+      for (const item of signedList) {
+        if (item.path && item.signedUrl) {
+          signedMap.set(item.path, item.signedUrl);
+        }
+      }
+
       galleryOutput = scopedGalleryRows
-        .map((row, index) => {
-          const signedUrl = signedList[index]?.signedUrl;
-          if (!signedUrl) return null;
+        .map((row) => {
+          const displayTarget =
+            row.display_path && row.display_path.startsWith(expectedPrefix)
+              ? row.display_path
+              : row.storage_path;
+          const thumbTarget =
+            row.thumb_path && row.thumb_path.startsWith(expectedPrefix)
+              ? row.thumb_path
+              : displayTarget;
+          const displayUrl = signedMap.get(displayTarget);
+          const thumbUrl = signedMap.get(thumbTarget) ?? displayUrl;
+          if (!displayUrl || !thumbUrl) return null;
           return {
-            url: signedUrl,
+            url: displayUrl,
+            thumb_url: thumbUrl,
             caption: row.caption,
             alt_text: row.alt_text,
             display_order: row.display_order,
@@ -451,6 +492,84 @@ Deno.serve(async (req: Request): Promise<Response> => {
       ? sanitizedGift
       : null;
 
+  const rawFamilyInfo =
+    rawContentObj &&
+    rawContentObj.family_info &&
+    typeof rawContentObj.family_info === "object" &&
+    !Array.isArray(rawContentObj.family_info)
+      ? (rawContentObj.family_info as Record<string, unknown>)
+      : null;
+
+  const cleanFamilyStr = (key: string): string | undefined => {
+    const val = rawFamilyInfo?.[key];
+    return typeof val === "string" ? val.trim() : undefined;
+  };
+
+  const sanitizedFamilyInfo = rawFamilyInfo
+    ? {
+        ...(cleanFamilyStr("bride_gender")
+          ? { bride_gender: cleanFamilyStr("bride_gender") }
+          : {}),
+        ...(cleanFamilyStr("bride_child_order")
+          ? { bride_child_order: cleanFamilyStr("bride_child_order") }
+          : {}),
+        ...(cleanFamilyStr("bride_child_order_custom")
+          ? { bride_child_order_custom: cleanFamilyStr("bride_child_order_custom") }
+          : {}),
+        ...(cleanFamilyStr("bride_child_order_text") !== undefined
+          ? { bride_child_order_text: cleanFamilyStr("bride_child_order_text") }
+          : {}),
+        ...(cleanFamilyStr("bride_instagram")
+          ? { bride_instagram: cleanFamilyStr("bride_instagram") }
+          : {}),
+        ...(cleanFamilyStr("groom_gender")
+          ? { groom_gender: cleanFamilyStr("groom_gender") }
+          : {}),
+        ...(cleanFamilyStr("groom_child_order")
+          ? { groom_child_order: cleanFamilyStr("groom_child_order") }
+          : {}),
+        ...(cleanFamilyStr("groom_child_order_custom")
+          ? { groom_child_order_custom: cleanFamilyStr("groom_child_order_custom") }
+          : {}),
+        ...(cleanFamilyStr("groom_child_order_text") !== undefined
+          ? { groom_child_order_text: cleanFamilyStr("groom_child_order_text") }
+          : {}),
+        ...(cleanFamilyStr("groom_instagram")
+          ? { groom_instagram: cleanFamilyStr("groom_instagram") }
+          : {}),
+      }
+    : null;
+
+  const rawExtras =
+    rawContentObj &&
+    rawContentObj.extras &&
+    typeof rawContentObj.extras === "object" &&
+    !Array.isArray(rawContentObj.extras)
+      ? (rawContentObj.extras as Record<string, unknown>)
+      : null;
+
+  const cleanExtraStr = (key: string): string | undefined => {
+    const val = rawExtras?.[key];
+    return typeof val === "string" && val.trim() ? val.trim() : undefined;
+  };
+
+  const sanitizedExtras = rawExtras
+    ? {
+        ...(cleanExtraStr("rsvp_deadline")
+          ? { rsvp_deadline: cleanExtraStr("rsvp_deadline") }
+          : {}),
+        ...(cleanExtraStr("hashtag")
+          ? { hashtag: cleanExtraStr("hashtag") }
+          : {}),
+        ...(cleanExtraStr("intro_greeting")
+          ? { intro_greeting: cleanExtraStr("intro_greeting") }
+          : {}),
+        ...(cleanExtraStr("intro_quote_translation")
+          ? { intro_quote_translation: cleanExtraStr("intro_quote_translation") }
+          : {}),
+      }
+    : null;
+
   return jsonResponse(
     {
       ok: true,
@@ -467,6 +586,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
           features,
           gift: giftPayload,
           story_items: sanitizedStoryItems.length > 0 ? sanitizedStoryItems : null,
+          family_info:
+            sanitizedFamilyInfo && Object.keys(sanitizedFamilyInfo).length > 0
+              ? sanitizedFamilyInfo
+              : null,
+          extras:
+            sanitizedExtras && Object.keys(sanitizedExtras).length > 0
+              ? sanitizedExtras
+              : null,
         },
         gallery: galleryOutput,
         wishes: wishesRes.data ?? [],
