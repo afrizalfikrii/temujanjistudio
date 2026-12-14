@@ -1,5 +1,5 @@
 import type { InvitationData } from "@temu-janji/shared";
-import velouraHeroImage from "../../themes/veloura/assets/veloura-hero.png";
+import velouraHeroImage from "../../themes/veloura/assets/veloura-hero.webp";
 
 export interface VelouraDemoData extends InvitationData {
   heroIssueLabel: string;

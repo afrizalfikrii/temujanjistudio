@@ -111,7 +111,9 @@ function evaluateCors(
 
 const MAX_JSON_BYTES = 64 * 1024; // 64 KB
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
-const MAX_MULTIPART_BYTES = 6 * 1024 * 1024; // 6 MB (foto 5 MB + overhead multipart)
+const MAX_DISPLAY_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_THUMB_FILE_BYTES = 1 * 1024 * 1024; // 1 MB
+const MAX_MULTIPART_BYTES = 8500 * 1024; // 8.5 MB (original 5 MB + display + thumb + overhead)
 const MAX_GALLERY_PHOTOS = 12;
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -139,6 +141,8 @@ const ALLOWED_MULTIPART_FIELDS = new Set([
   "action",
   "token",
   "file",
+  "display_file",
+  "thumb_file",
   "caption",
   "alt_text",
   "display_order",
@@ -198,6 +202,9 @@ const ALLOWED_CONTENT_KEYS = new Set([
   "quote_text",
   "closing_text",
   "gift",
+  "story_items",
+  "family_info",
+  "extras",
 ]);
 
 const ALLOWED_GIFT_KEYS = new Set([
@@ -207,6 +214,47 @@ const ALLOWED_GIFT_KEYS = new Set([
   "gift_address",
   "gift_maps_url",
 ]);
+
+const ALLOWED_FAMILY_INFO_KEYS = new Set([
+  "bride_gender",
+  "bride_child_order",
+  "bride_child_order_custom",
+  "bride_child_order_text",
+  "bride_instagram",
+  "groom_gender",
+  "groom_child_order",
+  "groom_child_order_custom",
+  "groom_child_order_text",
+  "groom_instagram",
+]);
+
+const ALLOWED_EXTRAS_KEYS = new Set([
+  "rsvp_deadline",
+  "hashtag",
+  "intro_greeting",
+  "intro_quote_translation",
+]);
+
+const ALLOWED_STORY_ITEM_KEYS = new Set([
+  "year",
+  "label",
+  "title",
+  "description",
+]);
+
+const ALLOWED_CHILD_ORDERS = new Set([
+  "first",
+  "second",
+  "third",
+  "fourth",
+  "fifth",
+  "youngest",
+  "only",
+  "hidden",
+  "custom",
+]);
+
+const ALLOWED_GENDERS = new Set(["female", "male"]);
 
 type ErrorCode =
   | "invalid_token"
@@ -822,6 +870,58 @@ Deno.serve(async (req: Request): Promise<Response> => {
         );
       }
 
+      const displayFileRaw = formData.get("display_file");
+      let displayBytes: Uint8Array | null = null;
+      if (displayFileRaw !== null) {
+        if (
+          !(displayFileRaw instanceof File) ||
+          displayFileRaw.type !== "image/webp" ||
+          displayFileRaw.size <= 0 ||
+          displayFileRaw.size > MAX_DISPLAY_FILE_BYTES
+        ) {
+          return errorResponse(
+            "validation_error",
+            "Versi display harus berformat WebP dengan ukuran maksimal 2 MB.",
+            400,
+          );
+        }
+        const bytes = new Uint8Array(await displayFileRaw.arrayBuffer());
+        if (detectImageExtensionFromMagicBytes(bytes, "image/webp") !== "webp") {
+          return errorResponse(
+            "validation_error",
+            "Isi file display bukan WebP yang valid.",
+            400,
+          );
+        }
+        displayBytes = bytes;
+      }
+
+      const thumbFileRaw = formData.get("thumb_file");
+      let thumbBytes: Uint8Array | null = null;
+      if (thumbFileRaw !== null) {
+        if (
+          !(thumbFileRaw instanceof File) ||
+          thumbFileRaw.type !== "image/webp" ||
+          thumbFileRaw.size <= 0 ||
+          thumbFileRaw.size > MAX_THUMB_FILE_BYTES
+        ) {
+          return errorResponse(
+            "validation_error",
+            "Versi thumbnail harus berformat WebP dengan ukuran maksimal 1 MB.",
+            400,
+          );
+        }
+        const bytes = new Uint8Array(await thumbFileRaw.arrayBuffer());
+        if (detectImageExtensionFromMagicBytes(bytes, "image/webp") !== "webp") {
+          return errorResponse(
+            "validation_error",
+            "Isi file thumbnail bukan WebP yang valid.",
+            400,
+          );
+        }
+        thumbBytes = bytes;
+      }
+
       const displayOrderRaw = formData.get("display_order");
       let displayOrder = existingCount;
       if (displayOrderRaw !== null) {
@@ -888,20 +988,41 @@ Deno.serve(async (req: Request): Promise<Response> => {
         return errorResponse("validation_error", altCheck.error, 400);
       }
 
-      const storagePath = `orders/${ctx.orderId.toLowerCase()}/${crypto.randomUUID().toLowerCase()}.${ext}`;
-      const { error: uploadErr } = await adminClient.storage
-        .from("wedding-galleries")
-        .upload(storagePath, fileBytes, {
-          contentType: file.type,
-          upsert: false,
-        });
+      const orderPrefix = `orders/${ctx.orderId.toLowerCase()}`;
+      const baseUuid = crypto.randomUUID().toLowerCase();
+      const storagePath = `${orderPrefix}/${baseUuid}.${ext}`;
+      const displayPath = displayBytes ? `${orderPrefix}/${baseUuid}-display.webp` : null;
+      const thumbPath = thumbBytes ? `${orderPrefix}/${baseUuid}-thumb.webp` : null;
 
-      if (uploadErr) {
-        return errorResponse(
-          "internal_error",
-          "Gagal mengunggah foto ke penyimpanan privat.",
-          500,
-        );
+      const uploadedPaths: string[] = [];
+      const uploadTargets: Array<{ path: string; bytes: Uint8Array; contentType: string }> = [
+        { path: storagePath, bytes: fileBytes, contentType: file.type },
+        ...(displayPath && displayBytes
+          ? [{ path: displayPath, bytes: displayBytes, contentType: "image/webp" }]
+          : []),
+        ...(thumbPath && thumbBytes
+          ? [{ path: thumbPath, bytes: thumbBytes, contentType: "image/webp" }]
+          : []),
+      ];
+
+      for (const target of uploadTargets) {
+        const { error: uploadErr } = await adminClient.storage
+          .from("wedding-galleries")
+          .upload(target.path, target.bytes, {
+            contentType: target.contentType,
+            upsert: false,
+          });
+        if (uploadErr) {
+          if (uploadedPaths.length > 0) {
+            await adminClient.storage.from("wedding-galleries").remove(uploadedPaths);
+          }
+          return errorResponse(
+            "internal_error",
+            "Gagal mengunggah foto ke penyimpanan privat.",
+            500,
+          );
+        }
+        uploadedPaths.push(target.path);
       }
 
       // Simpan metadata foto & cek batas 12 foto secara atomik di database (mencegah race condition)
@@ -916,13 +1037,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
           p_display_order: displayOrder,
           p_is_cover: isCover,
           p_photo_role: photoRole,
+          p_display_path: displayPath,
+          p_thumb_path: thumbPath,
         },
       );
 
       if (rpcErr || !isPlainObject(rpcRaw) || typeof rpcRaw.ok !== "boolean") {
         await adminClient.storage
           .from("wedding-galleries")
-          .remove([storagePath]);
+          .remove(uploadedPaths);
         return errorResponse(
           "internal_error",
           "Gagal menyimpan metadata galeri.",
@@ -933,7 +1056,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (rpcRaw.ok !== true) {
         await adminClient.storage
           .from("wedding-galleries")
-          .remove([storagePath]);
+          .remove(uploadedPaths);
         const mapped = mapRpcErrorCode(rpcRaw.code);
         const safeErrorMessage =
           mapped.code !== "internal_error" && typeof rpcRaw.error === "string"
@@ -965,14 +1088,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
 
       const photoRecord = rpcRaw.photo;
+      const previewPath = thumbPath ?? displayPath ?? storagePath;
       const { data: signed } = await adminClient.storage
         .from("wedding-galleries")
-        .createSignedUrl(storagePath, 3600);
+        .createSignedUrl(previewPath, 3600);
 
       return successResponse({
         photo: {
           ...photoRecord,
           signedUrl: signed?.signedUrl ?? null,
+          thumbUrl: signed?.signedUrl ?? null,
         },
         current_count: rpcRaw.current_count,
         max_count: rpcRaw.max_count,
@@ -1111,10 +1236,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const galleries = galleryRows ?? [];
       let signedMap = new Map<string, string | null>();
       if (galleries.length > 0) {
-        const paths = galleries.map((g) => g.storage_path as string);
+        const previewPaths = Array.from(
+          new Set(
+            galleries.map(
+              (g) =>
+                (g.thumb_path as string | null) ??
+                (g.display_path as string | null) ??
+                (g.storage_path as string),
+            ),
+          ),
+        );
         const { data: signedList } = await adminClient.storage
           .from("wedding-galleries")
-          .createSignedUrls(paths, 3600);
+          .createSignedUrls(previewPaths, 3600);
         if (signedList) {
           signedMap = new Map(
             signedList.map((s) => [s.path ?? "", s.signedUrl ?? null]),
@@ -1133,10 +1267,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
         couple: coupleRow ?? null,
         events: eventRows ?? [],
         invitation_content: contentRow ?? null,
-        galleries: galleries.map((g) => ({
-          ...g,
-          signedUrl: signedMap.get(g.storage_path as string) ?? null,
-        })),
+        galleries: galleries.map((g) => {
+          const previewPath =
+            (g.thumb_path as string | null) ??
+            (g.display_path as string | null) ??
+            (g.storage_path as string);
+          const url = signedMap.get(previewPath) ?? null;
+          return {
+            ...g,
+            signedUrl: url,
+            thumbUrl: url,
+          };
+        }),
       });
     }
 
@@ -1202,7 +1344,72 @@ Deno.serve(async (req: Request): Promise<Response> => {
         );
       }
 
-      // Hapus metadata foto secara atomik dengan penguncian token & order (FOR UPDATE)
+      // 1. Ambil seluruh path file terlebih dahulu TANPA menghapus record DB
+      const { data: targetRaw, error: targetErr } = await adminClient.rpc(
+        "get_customer_gallery_for_delete",
+        {
+          p_token_hash: ctx.tokenHash,
+          p_expected_order_id: ctx.orderId,
+          p_gallery_id: galleryId,
+        },
+      );
+
+      if (targetErr || !isPlainObject(targetRaw) || typeof targetRaw.ok !== "boolean") {
+        return errorResponse(
+          "internal_error",
+          "Gagal memverifikasi foto galeri yang akan dihapus.",
+          500,
+        );
+      }
+
+      if (targetRaw.ok !== true) {
+        const mapped = mapRpcErrorCode(targetRaw.code);
+        return errorResponse(
+          mapped.code,
+          mapped.code !== "internal_error" && typeof targetRaw.error === "string"
+            ? targetRaw.error
+            : "Gagal memverifikasi foto galeri.",
+          mapped.status,
+        );
+      }
+
+      const candidatePaths = [
+        targetRaw.storage_path,
+        targetRaw.display_path,
+        targetRaw.thumb_path,
+      ].filter((p): p is string => typeof p === "string" && p.trim().length > 0);
+
+      for (const path of candidatePaths) {
+        if (!isOrderScopedStoragePath(path, ctx.orderId)) {
+          return errorResponse(
+            "internal_error",
+            "Lokasi file penyimpanan tidak memenuhi validasi kepemilikan pesanan.",
+            500,
+          );
+        }
+      }
+
+      // 2. Hapus seluruh file (original, display, thumb) dari Storage TERLEBIH DAHULU
+      if (candidatePaths.length > 0) {
+        const { error: removeErr } = await adminClient.storage
+          .from("wedding-galleries")
+          .remove(candidatePaths);
+
+        if (removeErr) {
+          return errorResponse(
+            "internal_error",
+            "Gagal menghapus file foto dari penyimpanan privat. Data foto dipertahankan agar Anda dapat mencoba hapus ulang.",
+            500,
+            {
+              metadata_deleted: false,
+              storage_cleanup_failed: true,
+              retry_recommended: true,
+            },
+          );
+        }
+      }
+
+      // 3. Baru hapus record database setelah Storage dipastikan aman terhapus
       const { data: rpcRaw, error: rpcErr } = await adminClient.rpc(
         "delete_customer_gallery_photo",
         {
@@ -1215,7 +1422,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (rpcErr || !isPlainObject(rpcRaw) || typeof rpcRaw.ok !== "boolean") {
         return errorResponse(
           "internal_error",
-          "Gagal menghapus data foto galeri.",
+          "File penyimpanan telah dihapus, tetapi gagal menghapus metadata galeri. Muat ulang halaman lalu coba hapus ulang.",
           500,
         );
       }
@@ -1230,35 +1437,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
           mapped.code,
           safeErrorMessage,
           mapped.status,
-        );
-      }
-
-      const deletedPath = rpcRaw.storage_path;
-      if (!isOrderScopedStoragePath(deletedPath, ctx.orderId)) {
-        return errorResponse(
-          "internal_error",
-          "Metadata foto terhapus, tetapi lokasi file penyimpanan tidak memenuhi validasi kepemilikan pesanan.",
-          500,
-          {
-            metadata_deleted: true,
-            storage_cleanup_pending: true,
-          },
-        );
-      }
-
-      const { error: removeErr } = await adminClient.storage
-        .from("wedding-galleries")
-        .remove([deletedPath]);
-
-      if (removeErr) {
-        return errorResponse(
-          "internal_error",
-          "Metadata foto telah dihapus, tetapi file di penyimpanan privat gagal dihapus. Muat ulang halaman untuk melihat daftar terbaru.",
-          500,
-          {
-            metadata_deleted: true,
-            storage_cleanup_pending: true,
-          },
         );
       }
 
@@ -1618,6 +1796,156 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
     }
 
+    const hasStoryItemsPayload = Object.prototype.hasOwnProperty.call(rawContent, "story_items");
+    let sanitizedStoryItems: Array<Record<string, string>> | null = null;
+    if (hasStoryItemsPayload && rawContent.story_items !== null && rawContent.story_items !== undefined) {
+      if (!Array.isArray(rawContent.story_items) || rawContent.story_items.length > 12) {
+        return errorResponse(
+          "validation_error",
+          "Timeline kisah cinta maksimal 12 momen dan harus berupa daftar.",
+          400,
+        );
+      }
+
+      const nextStories: Array<Record<string, string>> = [];
+      for (const rawItem of rawContent.story_items) {
+        if (!isPlainObject(rawItem) || !hasOnlyAllowedKeys(rawItem, ALLOWED_STORY_ITEM_KEYS)) {
+          return errorResponse(
+            "validation_error",
+            "Format item timeline kisah cinta tidak valid.",
+            400,
+          );
+        }
+        const yearCheck = parseOptionalStringField(rawItem.year, "Tahun kisah cinta", 40);
+        const labelCheck = parseOptionalStringField(rawItem.label, "Label bab kisah cinta", 40);
+        const titleCheck = parseOptionalStringField(rawItem.title, "Judul kisah cinta", 120);
+        const descCheck = parseOptionalStringField(rawItem.description, "Deskripsi kisah cinta", 1000);
+        for (const c of [yearCheck, labelCheck, titleCheck, descCheck]) {
+          if (!c.ok) return errorResponse("validation_error", c.error, 400);
+        }
+        if (!titleCheck.value && !descCheck.value) continue;
+        const cleanItem: Record<string, string> = {
+          year: yearCheck.value || "Kisah Kami",
+          title: titleCheck.value || "Momen Spesial",
+          description: descCheck.value || "",
+        };
+        if (labelCheck.value) cleanItem.label = labelCheck.value;
+        nextStories.push(cleanItem);
+      }
+      if (nextStories.length > 0) {
+        sanitizedStoryItems = nextStories;
+      }
+    }
+
+    const hasFamilyInfoPayload = Object.prototype.hasOwnProperty.call(rawContent, "family_info");
+    let sanitizedFamilyInfo: Record<string, string> | null = null;
+    if (hasFamilyInfoPayload && rawContent.family_info !== null && rawContent.family_info !== undefined) {
+      if (
+        !isPlainObject(rawContent.family_info) ||
+        !hasOnlyAllowedKeys(rawContent.family_info, ALLOWED_FAMILY_INFO_KEYS)
+      ) {
+        return errorResponse(
+          "validation_error",
+          "Format informasi keluarga tidak valid.",
+          400,
+        );
+      }
+
+      const rawFam = rawContent.family_info;
+      const nextFam: Record<string, string> = {};
+
+      for (const side of ["bride", "groom"] as const) {
+        const genderKey = `${side}_gender`;
+        const orderKey = `${side}_child_order`;
+        const customKey = `${side}_child_order_custom`;
+        const textKey = `${side}_child_order_text`;
+        const igKey = `${side}_instagram`;
+
+        if (rawFam[genderKey] !== undefined && rawFam[genderKey] !== null) {
+          if (typeof rawFam[genderKey] !== "string" || !ALLOWED_GENDERS.has(rawFam[genderKey])) {
+            return errorResponse("validation_error", "Pilihan jenis kelamin tidak valid.", 400);
+          }
+          nextFam[genderKey] = rawFam[genderKey];
+        }
+
+        if (rawFam[orderKey] !== undefined && rawFam[orderKey] !== null) {
+          if (typeof rawFam[orderKey] !== "string" || !ALLOWED_CHILD_ORDERS.has(rawFam[orderKey])) {
+            return errorResponse("validation_error", "Pilihan urutan anak tidak valid.", 400);
+          }
+          nextFam[orderKey] = rawFam[orderKey];
+        }
+
+        const customCheck = parseOptionalStringField(rawFam[customKey], "Teks urutan anak kustom", 80);
+        const textCheck = parseOptionalStringField(rawFam[textKey], "Teks urutan anak", 80);
+        const igCheck = parseOptionalStringField(rawFam[igKey], "Username Instagram", 80);
+        for (const c of [customCheck, textCheck, igCheck]) {
+          if (!c.ok) return errorResponse("validation_error", c.error, 400);
+        }
+        if (customCheck.value) nextFam[customKey] = customCheck.value;
+        if (textCheck.value !== null) {
+          nextFam[textKey] = textCheck.value;
+        } else if (nextFam[orderKey] === "hidden") {
+          nextFam[textKey] = "";
+        }
+        if (igCheck.value) {
+          const cleanedIg = igCheck.value
+            .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+            .split(/[?#]/)[0]
+            .replace(/\/+$/, "")
+            .trim();
+          if (cleanedIg) {
+            nextFam[igKey] = cleanedIg.startsWith("@") ? cleanedIg : `@${cleanedIg}`;
+          }
+        }
+      }
+
+      if (Object.keys(nextFam).length > 0) {
+        sanitizedFamilyInfo = nextFam;
+      }
+    }
+
+    const hasExtrasPayload = Object.prototype.hasOwnProperty.call(rawContent, "extras");
+    let sanitizedExtras: Record<string, string> | null = null;
+    if (hasExtrasPayload && rawContent.extras !== null && rawContent.extras !== undefined) {
+      if (
+        !isPlainObject(rawContent.extras) ||
+        !hasOnlyAllowedKeys(rawContent.extras, ALLOWED_EXTRAS_KEYS)
+      ) {
+        return errorResponse(
+          "validation_error",
+          "Format informasi tambahan undangan tidak valid.",
+          400,
+        );
+      }
+
+      const rawEx = rawContent.extras;
+      const rsvpCheck = parseOptionalStringField(rawEx.rsvp_deadline, "Batas waktu RSVP", 100);
+      const hashtagCheck = parseOptionalStringField(rawEx.hashtag, "Hashtag pernikahan", 80);
+      const greetingCheck = parseOptionalStringField(rawEx.intro_greeting, "Salam pembuka", 160);
+      const translationCheck = parseOptionalStringField(
+        rawEx.intro_quote_translation,
+        "Arti / terjemahan kutipan",
+        600,
+      );
+      for (const c of [rsvpCheck, hashtagCheck, greetingCheck, translationCheck]) {
+        if (!c.ok) return errorResponse("validation_error", c.error, 400);
+      }
+
+      const nextExtras: Record<string, string> = {};
+      if (rsvpCheck.value) nextExtras.rsvp_deadline = rsvpCheck.value;
+      if (hashtagCheck.value) {
+        nextExtras.hashtag = hashtagCheck.value.startsWith("#")
+          ? hashtagCheck.value
+          : `#${hashtagCheck.value}`;
+      }
+      if (greetingCheck.value) nextExtras.intro_greeting = greetingCheck.value;
+      if (translationCheck.value) nextExtras.intro_quote_translation = translationCheck.value;
+
+      if (Object.keys(nextExtras).length > 0) {
+        sanitizedExtras = nextExtras;
+      }
+    }
+
     // Eksekusi penyimpanan atomik melalui PostgreSQL RPC (1 transaksi ACID)
     const { data: submitRaw, error: submitErr } = await adminClient.rpc(
       "submit_customer_form",
@@ -1669,7 +1997,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
 
-    if (hasGiftPayload) {
+    if (
+      hasGiftPayload ||
+      hasStoryItemsPayload ||
+      hasFamilyInfoPayload ||
+      hasExtrasPayload
+    ) {
       const { data: existingContentRow, error: readContentErr } = await adminClient
         .from("invitation_content")
         .select("content")
@@ -1679,7 +2012,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (readContentErr) {
         return errorResponse(
           "internal_error",
-          "Data utama tersimpan, tetapi gagal memperbarui data hadiah digital.",
+          "Data utama tersimpan, tetapi gagal memperbarui konten tambahan.",
           500,
         );
       }
@@ -1687,10 +2020,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const baseContent = isPlainObject(existingContentRow?.content)
         ? { ...existingContentRow.content }
         : {};
-      if (sanitizedGift) {
-        baseContent.gift = sanitizedGift;
-      } else {
-        delete baseContent.gift;
+      if (hasGiftPayload) {
+        if (sanitizedGift) baseContent.gift = sanitizedGift;
+        else delete baseContent.gift;
+      }
+      if (hasStoryItemsPayload) {
+        if (sanitizedStoryItems) baseContent.story_items = sanitizedStoryItems;
+        else delete baseContent.story_items;
+      }
+      if (hasFamilyInfoPayload) {
+        if (sanitizedFamilyInfo) baseContent.family_info = sanitizedFamilyInfo;
+        else delete baseContent.family_info;
+      }
+      if (hasExtrasPayload) {
+        if (sanitizedExtras) baseContent.extras = sanitizedExtras;
+        else delete baseContent.extras;
       }
 
       const { error: updateContentErr } = await adminClient
@@ -1701,7 +2045,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (updateContentErr) {
         return errorResponse(
           "internal_error",
-          "Data utama tersimpan, tetapi gagal menyimpan data hadiah digital.",
+          "Data utama tersimpan, tetapi gagal menyimpan konten tambahan undangan.",
           500,
         );
       }

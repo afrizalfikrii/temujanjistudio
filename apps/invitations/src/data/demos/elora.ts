@@ -1,5 +1,5 @@
 import type { InvitationData } from "@temu-janji/shared";
-import eloraHeroImage from "../../themes/elora/assets/elora-hero.png";
+import eloraHeroImage from "../../themes/elora/assets/elora-hero.webp";
 
 export interface EloraDemoData extends InvitationData {
   heroEyebrow: string;

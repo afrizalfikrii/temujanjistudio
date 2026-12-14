@@ -1,5 +1,5 @@
 import type { InvitationData } from "@temu-janji/shared";
-import roselleHeroImage from "../../themes/roselle/assets/roselle-hero.png";
+import roselleHeroImage from "../../themes/roselle/assets/roselle-hero.webp";
 
 export interface RoselleDemoData extends InvitationData {
   heroMark: string;

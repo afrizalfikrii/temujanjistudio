@@ -1,5 +1,5 @@
 import type { InvitationData } from "@temu-janji/shared";
-import heroImage from "../../themes/aurelia/assets/aurelia-hero.png";
+import heroImage from "../../themes/aurelia/assets/aurelia-hero.webp";
 
 export interface AureliaDemoData extends InvitationData {
   heroEyebrow: string;

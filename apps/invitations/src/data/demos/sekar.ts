@@ -1,10 +1,10 @@
 import type { InvitationData } from "@temu-janji/shared";
-import sekarAmbienceImage from "../../themes/sekar/assets/sekar-ambience.jpg";
-import sekarBrideImage from "../../themes/sekar/assets/sekar-bride.jpg";
-import sekarDetailImage from "../../themes/sekar/assets/sekar-detail.jpg";
-import sekarGroomImage from "../../themes/sekar/assets/sekar-groom.jpg";
-import sekarHeroImage from "../../themes/sekar/assets/sekar-hero.jpg";
-import sekarStoryImage from "../../themes/sekar/assets/sekar-story.jpg";
+import sekarAmbienceImage from "../../themes/sekar/assets/sekar-ambience.webp";
+import sekarBrideImage from "../../themes/sekar/assets/sekar-bride.webp";
+import sekarDetailImage from "../../themes/sekar/assets/sekar-detail.webp";
+import sekarGroomImage from "../../themes/sekar/assets/sekar-groom.webp";
+import sekarHeroImage from "../../themes/sekar/assets/sekar-hero.webp";
+import sekarStoryImage from "../../themes/sekar/assets/sekar-story.webp";
 
 export interface SekarDemoData extends InvitationData {
   catalogName: string;

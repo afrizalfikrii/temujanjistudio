@@ -1,7 +1,7 @@
 import type { InvitationData } from "@temu-janji/shared";
-import gardenImage from "../../themes/modern-classic/assets/garden.png";
-import heroImage from "../../themes/modern-classic/assets/hero.png";
-import portraitImage from "../../themes/modern-classic/assets/portrait.png";
+import gardenImage from "../../themes/modern-classic/assets/garden.webp";
+import heroImage from "../../themes/modern-classic/assets/hero.webp";
+import portraitImage from "../../themes/modern-classic/assets/portrait.webp";
 
 export interface ModernClassicDemoData extends InvitationData {
   openingLabel: string;

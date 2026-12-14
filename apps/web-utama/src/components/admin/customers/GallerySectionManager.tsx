@@ -452,10 +452,12 @@ export function GallerySectionManager({
                   className="flex flex-col justify-between border border-[#e9e0d5] bg-[#f8f6f1]"
                 >
                   <div className="relative aspect-[4/3] overflow-hidden bg-[#e9e0d5]">
-                    {photo.signedUrl ? (
+                    {photo.thumbUrl ?? photo.signedUrl ? (
                       <img
-                        src={photo.signedUrl}
+                        src={photo.thumbUrl ?? photo.signedUrl ?? undefined}
                         alt={photo.alt_text ?? photo.caption ?? "Foto galeri"}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
                     ) : (
