@@ -1055,24 +1055,25 @@
 
   @media (max-width: 640px) {
     .section {
-      padding: 84px 22px;
+      padding: 72px 20px;
     }
 
     .hero-mark {
-      top: 24px;
-      left: 22px;
+      top: 22px;
+      left: 20px;
       font-size: 14px;
     }
 
     .hero-copy {
-      margin-top: 24vh;
+      margin-top: 22vh;
     }
 
     .hero-copy h1 {
-      font-size: clamp(56px, 18vw, 76px);
-      line-height: 0.9;
-      max-width: 360px;
+      font-size: clamp(42px, 14vw, 72px);
+      line-height: 0.92;
+      max-width: 340px;
       margin: 18px auto 24px;
+      overflow-wrap: break-word;
     }
 
     .hero-copy h1 i {
@@ -1103,12 +1104,13 @@
     }
 
     .intro-date span {
-      font-size: 106px;
+      font-size: clamp(72px, 24vw, 106px);
     }
 
     .intro-copy h2 {
-      font-size: 50px;
+      font-size: clamp(34px, 10vw, 48px);
       margin: 18px 0 25px;
+      overflow-wrap: break-word;
     }
 
     .intro-copy > p {
@@ -1117,11 +1119,12 @@
     }
 
     .editorial-heading {
-      margin-bottom: 60px;
+      margin-bottom: 52px;
     }
 
     .editorial-heading h2 {
-      font-size: 39px;
+      font-size: clamp(32px, 9.5vw, 39px);
+      overflow-wrap: break-word;
     }
 
     .couple-layout {
@@ -1129,7 +1132,7 @@
     }
 
     .portrait-wrap img {
-      height: 500px;
+      height: 400px;
     }
 
     .person {
@@ -1137,11 +1140,12 @@
     }
 
     .person h3 {
-      font-size: 52px;
+      font-size: clamp(34px, 11vw, 50px);
+      overflow-wrap: break-word;
     }
 
     .groom {
-      margin: 100px 0 0 auto;
+      margin: 76px 0 0 auto;
     }
 
     .groom .portrait-wrap {
@@ -1151,21 +1155,22 @@
     .ampersand {
       top: 51%;
       left: 45%;
-      font-size: 70px;
+      font-size: 58px;
       z-index: 2;
     }
 
     .story-heading {
       display: block;
-      margin-bottom: 60px;
+      margin-bottom: 48px;
     }
 
     .story-heading .section-label {
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
 
     .story-heading h2 {
-      font-size: 58px;
+      font-size: clamp(34px, 10.5vw, 54px);
+      overflow-wrap: break-word;
     }
 
     .story-chapter {
@@ -1217,7 +1222,8 @@
     }
 
     .details h2 {
-      font-size: 53px;
+      font-size: clamp(34px, 10.5vw, 52px);
+      overflow-wrap: break-word;
     }
 
     .events {
@@ -1226,7 +1232,7 @@
 
     .events article {
       min-height: auto;
-      padding: 48px 32px;
+      padding: 36px 20px;
     }
 
     .events .reception {
@@ -1235,13 +1241,14 @@
     }
 
     .countdown {
-      padding-top: 100px;
-      padding-bottom: 100px;
+      padding-top: 84px;
+      padding-bottom: 84px;
     }
 
     .countdown h2 {
-      font-size: 44px;
-      margin-bottom: 50px;
+      font-size: clamp(32px, 9.5vw, 44px);
+      margin-bottom: 44px;
+      overflow-wrap: break-word;
     }
 
     .countdown-grid {
@@ -1249,7 +1256,7 @@
     }
 
     .countdown-item strong {
-      font-size: 39px;
+      font-size: clamp(26px, 8vw, 39px);
     }
 
     .countdown-item span {
@@ -1259,7 +1266,7 @@
 
     .gallery header {
       display: block;
-      margin-bottom: 50px;
+      margin-bottom: 44px;
     }
 
     .gallery header .section-label {
@@ -1267,11 +1274,12 @@
     }
 
     .gallery header h2 {
-      font-size: 42px;
+      font-size: clamp(32px, 9.5vw, 42px);
+      overflow-wrap: break-word;
     }
 
     .gallery-grid {
-      gap: 14px;
+      gap: 12px;
     }
 
     .gallery-main {
@@ -1280,23 +1288,23 @@
 
     .gallery-tall {
       grid-column: 6 / 13;
-      margin-top: 45px;
+      margin-top: 32px;
     }
 
     .gallery-quote {
-      grid-column: 1 / 7;
-      font-size: 27px;
-      padding: 65px 0 30px;
+      grid-column: 1 / -1;
+      font-size: clamp(20px, 6vw, 26px);
+      padding: 28px 0 12px;
     }
 
     .gallery-small {
-      grid-column: 7 / 13;
-      margin-top: 90px;
+      grid-column: 1 / -1;
+      margin-top: 12px;
     }
 
     .gallery-wide {
       grid-column: 1 / 12;
-      margin-top: 45px;
+      margin-top: 28px;
     }
 
     .gallery-wide img {
@@ -1310,24 +1318,34 @@
 
     .gift h2,
     .rsvp h2 {
-      font-size: 53px;
+      font-size: clamp(34px, 10.5vw, 52px);
+      overflow-wrap: break-word;
     }
 
     .bank-detail {
-      margin-top: 65px;
-      padding: 48px 20px;
+      margin-top: 48px;
+      padding: 36px 18px;
     }
 
     .bank-detail strong {
-      font-size: clamp(28px, 9.5vw, 36px);
+      font-size: clamp(20px, 6.2vw, 34px);
+      overflow-wrap: anywhere;
     }
 
     .rsvp-heading {
-      margin-bottom: 60px;
+      margin-bottom: 48px;
     }
 
     .editorial-form {
       grid-template-columns: 1fr;
+    }
+
+    .editorial-form input:not([type="radio"]),
+    .editorial-form select,
+    .editorial-form textarea,
+    .wish-form input,
+    .wish-form textarea {
+      font-size: 16px;
     }
 
     .wishes-head {
@@ -1335,7 +1353,8 @@
     }
 
     .wishes h2 {
-      font-size: 54px;
+      font-size: clamp(34px, 10.5vw, 54px);
+      overflow-wrap: break-word;
     }
 
     .wishes-head > p {
@@ -1366,7 +1385,8 @@
     }
 
     .closing-copy h2 {
-      font-size: 63px;
+      font-size: clamp(42px, 13vw, 60px);
+      overflow-wrap: break-word;
     }
 
     .closing footer {

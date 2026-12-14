@@ -1127,6 +1127,73 @@
     text-decoration: none;
   }
 
+  @media (max-width: 767px) {
+    .hero-frame {
+      inset: 12px;
+    }
+    .hero-content {
+      padding: 88px 20px 64px;
+    }
+    .hero h1 {
+      font-size: clamp(44px, 14vw, 112px);
+      overflow-wrap: break-word;
+    }
+    .hero-date {
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .floating-nav {
+      width: calc(100% - 24px);
+      padding: 0 12px;
+    }
+    .floating-nav div {
+      gap: 10px;
+    }
+    .floating-nav div a {
+      font-size: 7.5px;
+      letter-spacing: 0.1em;
+    }
+    .section-pad {
+      padding: 76px 20px;
+    }
+    .section-heading h2,
+    .details h2,
+    .countdown-section h2,
+    .gift h2,
+    .rsvp h2,
+    .wishes h2 {
+      font-size: clamp(32px, 9.5vw, 70px);
+      overflow-wrap: break-word;
+    }
+    .timeline-copy {
+      min-width: 0;
+      overflow-wrap: break-word;
+    }
+    .countdown strong {
+      font-size: clamp(26px, 8vw, 56px);
+    }
+    .bank-details {
+      padding: 32px 20px;
+    }
+    .bank-details strong {
+      font-size: clamp(20px, 6.2vw, 40px);
+      overflow-wrap: anywhere;
+    }
+    .rsvp-panel {
+      padding: 40px 20px;
+    }
+    .rsvp-form input,
+    .rsvp-form select,
+    .rsvp-form textarea,
+    .wish-form input,
+    .wish-form textarea {
+      font-size: 16px;
+    }
+    .closing-content h2 {
+      font-size: clamp(46px, 15vw, 104px);
+    }
+  }
+
   @media (min-width: 768px) {
     .section-pad {
       padding: 130px 7vw;

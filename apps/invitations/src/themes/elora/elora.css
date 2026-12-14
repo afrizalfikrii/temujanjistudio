@@ -1087,25 +1087,26 @@
 
   @media (max-width: 600px) {
     .section-pad {
-      padding: 92px 24px;
+      padding: 76px 20px;
     }
 
     .section-heading h2,
     .gift-copy h2,
     .rsvp-heading h2,
     .countdown-copy h2 {
-      font-size: 48px;
+      font-size: clamp(34px, 10vw, 48px);
+      overflow-wrap: break-word;
     }
 
     .hero {
       min-height: 100svh;
       display: block;
-      padding: 14px;
+      padding: 12px;
     }
 
     .hero-image-wrap {
       position: absolute;
-      inset: 14px;
+      inset: 12px;
       min-height: auto;
     }
 
@@ -1126,14 +1127,15 @@
       position: absolute;
       inset: 0;
       z-index: 3;
-      padding: 70px 42px 60px;
+      padding: 64px 24px 56px;
       color: white;
     }
 
     .hero-copy h1 {
       margin-top: 17px;
-      font-size: clamp(68px, 23vw, 94px);
-      line-height: 0.83;
+      font-size: clamp(46px, 16vw, 88px);
+      line-height: 0.85;
+      overflow-wrap: break-word;
     }
 
     .hero-copy h1 i {
@@ -1141,7 +1143,7 @@
     }
 
     .hero-meta > p {
-      font-size: 19px;
+      font-size: 17px;
     }
 
     .text-button {
@@ -1155,32 +1157,32 @@
     }
 
     .intro {
-      min-height: 680px;
+      min-height: 580px;
     }
 
     .quote {
-      font-size: 38px;
+      font-size: clamp(26px, 7.8vw, 38px);
     }
 
     .intro-sprig {
-      width: 130px;
+      width: 120px;
     }
 
     .couple-layout {
       display: block;
-      margin-top: 72px;
+      margin-top: 56px;
     }
 
     .person {
-      width: 87%;
+      width: 92%;
     }
 
     .person-groom {
-      margin: 100px 0 0 auto;
+      margin: 72px 0 0 auto;
     }
 
     .person-image {
-      height: 450px;
+      height: 390px;
     }
 
     .person-copy {
@@ -1188,13 +1190,14 @@
     }
 
     .person-copy h3 {
-      font-size: 34px;
+      font-size: clamp(28px, 8.5vw, 34px);
+      overflow-wrap: break-word;
     }
 
     .couple-ampersand {
       top: 50%;
       left: 48%;
-      font-size: 58px;
+      font-size: 52px;
     }
 
     .story .section-heading,
@@ -1203,51 +1206,56 @@
     }
 
     .timeline {
-      margin-top: 75px;
+      margin-top: 56px;
     }
 
     .timeline::before {
-      left: 58px;
+      left: 44px;
     }
 
     .story-item,
     .story-item.with-photo {
-      grid-template-columns: 42px 1fr;
-      gap: 44px;
+      grid-template-columns: 34px minmax(0, 1fr);
+      gap: 24px;
       min-height: 0;
-      padding-bottom: 66px;
+      padding-bottom: 52px;
     }
 
     .story-year {
-      font-size: 16px;
+      font-size: 14px;
       writing-mode: vertical-rl;
     }
 
     .story-dot {
-      left: 54px;
+      left: 40px;
+    }
+
+    .story-copy {
+      min-width: 0;
     }
 
     .story-copy h3 {
-      font-size: 30px;
+      font-size: clamp(24px, 7vw, 30px);
+      overflow-wrap: break-word;
     }
 
     .story-item.with-photo img {
       grid-column: 2;
       width: 100%;
-      height: 230px;
+      height: 210px;
     }
 
     .details {
-      gap: 55px;
+      gap: 48px;
     }
 
     .event {
-      grid-template-columns: 40px 1fr;
-      gap: 18px;
+      grid-template-columns: 36px minmax(0, 1fr);
+      gap: 14px;
     }
 
     .event h3 {
-      font-size: 25px;
+      font-size: 24px;
     }
 
     .map-link {
@@ -1262,31 +1270,31 @@
     }
 
     .countdown-image {
-      min-height: 390px;
+      min-height: 340px;
     }
 
     .countdown-copy {
-      padding: 76px 24px 82px;
+      padding: 64px 20px 72px;
     }
 
     .countdown {
-      margin-top: 50px;
+      margin-top: 42px;
     }
 
     .countdown-item {
-      padding: 0 9px;
+      padding: 0 6px;
     }
 
     .countdown-item strong {
-      font-size: 34px;
+      font-size: clamp(24px, 8vw, 34px);
     }
 
     .gallery-grid {
       display: grid;
       grid-template-columns: 1.2fr 0.8fr;
-      grid-template-rows: 370px 160px 250px;
-      gap: 12px;
-      margin-top: 70px;
+      grid-template-rows: 260px 140px 190px;
+      gap: 10px;
+      margin-top: 56px;
     }
 
     .gallery-main {
@@ -1311,20 +1319,22 @@
 
     .gift {
       grid-template-columns: 1fr;
-      gap: 60px;
+      gap: 48px;
     }
 
     .bank-card {
-      min-height: 270px;
-      padding: 27px 24px;
+      min-height: 240px;
+      padding: 24px 20px;
     }
 
     .account-number {
-      font-size: 31px;
+      font-size: clamp(20px, 6.2vw, 30px);
+      overflow-wrap: anywhere;
     }
 
     .bank-bottom {
-      gap: 16px;
+      flex-wrap: wrap;
+      gap: 14px;
     }
 
     .bank-bottom button {
@@ -1332,7 +1342,15 @@
     }
 
     .rsvp {
-      gap: 65px;
+      gap: 52px;
+    }
+
+    .rsvp-form input,
+    .rsvp-form select,
+    .rsvp-form textarea,
+    .wish-form input,
+    .wish-form textarea {
+      font-size: 16px;
     }
 
     .form-row {
@@ -1345,29 +1363,29 @@
 
     .wishes-layout {
       grid-template-columns: 1fr;
-      gap: 80px;
-      margin-top: 70px;
+      gap: 64px;
+      margin-top: 56px;
     }
 
     .wish-list {
-      max-height: 600px;
+      max-height: 540px;
       padding-right: 4px;
     }
 
     .wish {
-      padding-left: 38px;
+      padding-left: 32px;
     }
 
     .wish p {
-      font-size: 20px;
+      font-size: 18px;
     }
 
     .closing {
-      min-height: 760px;
+      min-height: 640px;
     }
 
     .closing-copy > p {
-      margin: 32px auto 52px;
+      margin: 28px auto 44px;
     }
 
     .site-footer {
